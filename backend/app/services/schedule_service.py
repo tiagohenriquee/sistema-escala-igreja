@@ -220,6 +220,7 @@ class ScheduleService:
                     member_name=item.member.name if item.member else None,
                     slot_order=item.slot.order,
                     role_order=role_order,
+                    slot_day_of_week=item.slot.day_of_week,
                 )
             )
         return format_whatsapp_message(schedule.week_start_date, items)
