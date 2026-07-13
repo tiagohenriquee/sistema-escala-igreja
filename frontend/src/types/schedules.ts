@@ -5,6 +5,14 @@ export type ScheduleItem = {
   member_id?: number | null;
 };
 
+// Enviado ao salvar. Itens novos (adicionados na edição) vão sem `id`.
+export type ScheduleItemInput = {
+  id?: number;
+  slot_id: number;
+  role_id: number;
+  member_id?: number | null;
+};
+
 export type Schedule = {
   id: number;
   week_start_date: string;

@@ -1,6 +1,7 @@
 from datetime import date, datetime, timedelta, timezone
 
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
 from app.core.config import get_settings
@@ -153,28 +154,58 @@ class ScheduleService:
         return self.db.scalars(stmt).first() is not None
 
     def update_schedule_items(self, schedule: Schedule, updates: list[ScheduleItem]) -> Schedule:
+        """Sincroniza os itens da escala com o payload recebido.
+
+        - Itens com ``id`` existente são atualizados.
+        - Itens sem ``id`` (ou com id que não pertence à escala) são criados.
+        - Itens da escala que não aparecem no payload são removidos.
+
+        Isso permite incluir uma função nova no dia ou excluir uma função que
+        não será usada naquela escala.
+        """
+        existing = {item.id: item for item in schedule.items}
+        keep_ids: set[int] = set()
+        to_create: list[ScheduleItem] = []
+
         for update in updates:
-            # A member may only be assigned to a role they actually have.
+            # Um integrante só pode ser escalado para uma função que ele possui.
             if update.member_id is not None and not self._member_has_role(
                 update.member_id, update.role_id
             ):
                 raise ValueError("Integrante não possui a função selecionada")
-            if update.id is not None:
-                item = self.db.get(ScheduleItem, update.id)
+
+            item = existing.get(update.id) if update.id is not None else None
+            if item is not None:
+                item.slot_id = update.slot_id
+                item.role_id = update.role_id
+                item.member_id = update.member_id
+                self.db.add(item)
+                keep_ids.add(item.id)
             else:
-                stmt = select(ScheduleItem).where(
-                    ScheduleItem.schedule_id == schedule.id,
-                    ScheduleItem.slot_id == update.slot_id,
-                    ScheduleItem.role_id == update.role_id,
-                )
-                item = self.db.scalars(stmt).first()
-            if item is None:
-                raise ValueError("Schedule item not found")
-            item.slot_id = update.slot_id
-            item.role_id = update.role_id
-            item.member_id = update.member_id
-            self.db.add(item)
+                to_create.append(update)
+
+        # Remove primeiro os itens retirados, para que reabrir uma (dia, função)
+        # na mesma requisição não colida com a restrição de unicidade.
+        for item_id, item in existing.items():
+            if item_id not in keep_ids:
+                self.db.delete(item)
         self.db.flush()
+
+        for update in to_create:
+            self.db.add(
+                ScheduleItem(
+                    schedule_id=schedule.id,
+                    slot_id=update.slot_id,
+                    role_id=update.role_id,
+                    member_id=update.member_id,
+                )
+            )
+
+        try:
+            self.db.flush()
+        except IntegrityError as exc:
+            self.db.rollback()
+            raise ValueError("Essa função já está neste dia.") from exc
         return schedule
 
     def approve(self, schedule: Schedule) -> Schedule:

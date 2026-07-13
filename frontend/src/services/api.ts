@@ -4,6 +4,7 @@ import type {
   Member,
   Role,
   Schedule,
+  ScheduleItemInput,
   ScheduleSummary,
   Slot,
   SlotPayload,
@@ -123,7 +124,7 @@ export const api = {
     }),
   listSchedules: () => request<ScheduleSummary[]>("/schedules"),
   getSchedule: (id: number) => request<Schedule>(`/schedules/${id}`),
-  updateSchedule: (id: number, items: Schedule["items"]) =>
+  updateSchedule: (id: number, items: ScheduleItemInput[]) =>
     request<Schedule>(`/schedules/${id}`, {
       method: "PUT",
       body: JSON.stringify({ items }),

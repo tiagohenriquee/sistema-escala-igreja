@@ -1,13 +1,14 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
-  ArrowRight,
   Check,
   CheckCircle,
   Loader2,
   MessageCircle,
+  Plus,
   Save,
   Search,
+  Trash2,
 } from "lucide-react";
 
 import { AppLayout } from "@/components/app-layout";
@@ -35,7 +36,14 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { api } from "@/services/api";
-import type { Member, Role, Schedule, ScheduleItem, ScheduleSummary, Slot } from "@/types";
+import type {
+  Member,
+  Role,
+  Schedule,
+  ScheduleItemInput,
+  ScheduleSummary,
+  Slot,
+} from "@/types";
 
 export function EditSchedulePage() {
   const [searchParams] = useSearchParams();
@@ -93,20 +101,41 @@ export function EditSchedulePage() {
     }
   };
 
+  // IDs temporários (negativos) para funções adicionadas antes de salvar.
+  const tempIdRef = useRef(-1);
+
   const updateItem = (itemId: number, field: "member_id" | "role_id", value: number) => {
     if (!schedule) return;
 
     const updatedItems = schedule.items.map((item) => {
-      if (item.id === itemId) {
-        return {
-          ...item,
-          [field]: field === "member_id" && value === 0 ? null : value,
-        } as ScheduleItem;
+      if (item.id !== itemId) return item;
+      if (field === "role_id") {
+        // Ao trocar a função, limpa o integrante (ele pode não ter a nova função).
+        return { ...item, role_id: value, member_id: null };
       }
-      return item;
+      return { ...item, member_id: value === 0 ? null : value };
     });
 
     setSchedule({ ...schedule, items: updatedItems });
+    setHasChanges(true);
+  };
+
+  const addRole = (slotId: number, roleId: number) => {
+    if (!schedule) return;
+    const id = tempIdRef.current--;
+    setSchedule({
+      ...schedule,
+      items: [...schedule.items, { id, slot_id: slotId, role_id: roleId, member_id: null }],
+    });
+    setHasChanges(true);
+  };
+
+  const removeItem = (itemId: number) => {
+    if (!schedule) return;
+    setSchedule({
+      ...schedule,
+      items: schedule.items.filter((item) => item.id !== itemId),
+    });
     setHasChanges(true);
   };
 
@@ -115,7 +144,13 @@ export function EditSchedulePage() {
 
     setIsSaving(true);
     try {
-      const updated = await api.updateSchedule(schedule.id, schedule.items);
+      // Itens novos (id temporário negativo) são enviados sem id para o backend criar.
+      const payload: ScheduleItemInput[] = schedule.items.map((item) =>
+        item.id < 0
+          ? { slot_id: item.slot_id, role_id: item.role_id, member_id: item.member_id ?? null }
+          : item
+      );
+      const updated = await api.updateSchedule(schedule.id, payload);
       setSchedule(updated);
       setHasChanges(false);
     } finally {
@@ -289,70 +324,102 @@ export function EditSchedulePage() {
             <div className="space-y-6">
               {visibleSlots.map((slot) => {
                 const slotItems = schedule.items.filter((item) => item.slot_id === slot.id);
+                const usedRoleIds = new Set(slotItems.map((item) => item.role_id));
+                const availableRoles = roles.filter((role) => !usedRoleIds.has(role.id));
 
                 return (
                   <div key={slot.id} className="rounded-lg border border-border">
                     <div className="border-b border-border bg-muted/30 px-4 py-3">
                       <h4 className="font-semibold text-foreground">{slot.label}</h4>
                     </div>
-                    <div className="p-4">
-                      {slotItems.length > 0 ? (
-                        <div className="space-y-3">
-                          {slotItems.map((item) => (
-                            <div
-                              key={item.id}
-                              className="grid gap-3 sm:grid-cols-2 items-center p-3 rounded-lg bg-card border border-border"
-                            >
-                              <div>
-                                <Label className="text-xs text-muted-foreground mb-1 block">Função</Label>
-                                <Select
-                                  value={item.role_id.toString()}
-                                  onValueChange={(value) => updateItem(item.id, "role_id", Number(value))}
-                                >
-                                  <SelectTrigger className="w-full">
-                                    <SelectValue />
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                    {roles.map((role) => (
-                                      <SelectItem key={role.id} value={role.id.toString()}>
-                                        {role.name}
+                    <div className="space-y-3 p-4">
+                      {slotItems.length === 0 && (
+                        <p className="py-2 text-center text-sm text-muted-foreground">
+                          Nenhuma função neste dia. Adicione uma abaixo.
+                        </p>
+                      )}
+                      {slotItems.map((item) => (
+                        <div
+                          key={item.id}
+                          className="flex items-start gap-3 rounded-lg border border-border bg-card p-3"
+                        >
+                          <div className="grid flex-1 items-start gap-3 sm:grid-cols-2">
+                            <div>
+                              <Label className="mb-1 block text-xs text-muted-foreground">Função</Label>
+                              <Select
+                                value={item.role_id.toString()}
+                                onValueChange={(value) => updateItem(item.id, "role_id", Number(value))}
+                              >
+                                <SelectTrigger className="w-full">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {roles.map((role) => (
+                                    <SelectItem key={role.id} value={role.id.toString()}>
+                                      {role.name}
+                                    </SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            </div>
+                            <div>
+                              <Label className="mb-1 block text-xs text-muted-foreground">Integrante</Label>
+                              <Select
+                                value={String(item.member_id ?? 0)}
+                                onValueChange={(value) =>
+                                  updateItem(item.id, "member_id", Number(value))
+                                }
+                              >
+                                <SelectTrigger className="w-full">
+                                  <SelectValue placeholder="Não preenchido" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="0">Não preenchido</SelectItem>
+                                  {activeMembers
+                                    .filter((member) =>
+                                      member.roles?.some((role) => role.id === item.role_id)
+                                    )
+                                    .map((member) => (
+                                      <SelectItem key={member.id} value={member.id.toString()}>
+                                        {member.name}
                                       </SelectItem>
                                     ))}
-                                  </SelectContent>
-                                </Select>
-                              </div>
-                              <div>
-                                <Label className="text-xs text-muted-foreground mb-1 block">Integrante</Label>
-                                <Select
-                                  value={String(item.member_id ?? 0)}
-                                  onValueChange={(value) =>
-                                    updateItem(item.id, "member_id", Number(value))
-                                  }
-                                >
-                                  <SelectTrigger className="w-full">
-                                    <SelectValue placeholder="Não preenchido" />
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                    <SelectItem value="0">Não preenchido</SelectItem>
-                                    {activeMembers
-                                      .filter((member) =>
-                                        member.roles?.some((role) => role.id === item.role_id)
-                                      )
-                                      .map((member) => (
-                                        <SelectItem key={member.id} value={member.id.toString()}>
-                                          {member.name}
-                                        </SelectItem>
-                                      ))}
-                                  </SelectContent>
-                                </Select>
-                              </div>
+                                </SelectContent>
+                              </Select>
                             </div>
-                          ))}
+                          </div>
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            aria-label="Remover função"
+                            title="Remover função"
+                            className="mt-5 h-8 w-8 shrink-0 text-muted-foreground hover:text-destructive"
+                            onClick={() => removeItem(item.id)}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
                         </div>
-                      ) : (
-                        <p className="text-sm text-muted-foreground text-center py-4">
-                          Nenhuma pessoa escalada para este slot
-                        </p>
+                      ))}
+
+                      {availableRoles.length > 0 && (
+                        <Select
+                          value=""
+                          onValueChange={(value) => addRole(slot.id, Number(value))}
+                        >
+                          <SelectTrigger className="w-full border-dashed text-muted-foreground sm:w-72">
+                            <span className="flex items-center gap-2">
+                              <Plus className="h-4 w-4" />
+                              <SelectValue placeholder="Adicionar função a este dia" />
+                            </span>
+                          </SelectTrigger>
+                          <SelectContent>
+                            {availableRoles.map((role) => (
+                              <SelectItem key={role.id} value={role.id.toString()}>
+                                {role.name}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
                       )}
                     </div>
                   </div>
