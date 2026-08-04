@@ -38,6 +38,24 @@ def test_format_whatsapp_message():
     assert "vaga" not in message
 
 
+def test_format_uses_the_team_label_of_the_ministry():
+    items = [
+        WhatsappItem(
+            slot_code="WEDNESDAY",
+            slot_label="Culto de Quarta",
+            role_name="Baterista",
+            member_name="Pedro",
+            slot_day_of_week=2,
+        ),
+    ]
+
+    message = format_whatsapp_message(date(2026, 3, 9), items, team_label="Equipe de Louvor")
+
+    assert "Escala da Equipe de Louvor" in message
+    assert "Mídia" not in message
+    assert "*Baterista:* Pedro" in message
+
+
 def test_format_without_weekday_falls_back_to_label():
     items = [
         WhatsappItem(

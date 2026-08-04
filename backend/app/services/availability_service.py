@@ -1,12 +1,13 @@
 from sqlalchemy.orm import Session
 
+from app.core.ministries import DEFAULT_MINISTRY
 from app.models import Availability
 from app.repositories.availability_repo import AvailabilityRepository
 
 
 class AvailabilityService:
-    def __init__(self, db: Session) -> None:
-        self.repo = AvailabilityRepository(db)
+    def __init__(self, db: Session, ministry: str = DEFAULT_MINISTRY) -> None:
+        self.repo = AvailabilityRepository(db, ministry)
 
     def list_all(self) -> list[Availability]:
         return self.repo.list()

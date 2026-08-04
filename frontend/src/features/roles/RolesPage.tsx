@@ -21,10 +21,12 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { getMinistry } from "@/lib/auth";
 import { api } from "@/services/api";
 import type { Member, Role } from "@/types";
 
 export function RolesPage() {
+  const { ministryLabel } = getMinistry();
   const [roles, setRoles] = useState<Role[]>([]);
   const [members, setMembers] = useState<Member[]>([]);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
@@ -74,7 +76,7 @@ export function RolesPage() {
   return (
     <AppLayout
       title="Funções"
-      description="Gerencie as funções da equipe de mídia"
+      description={`Gerencie as funções da equipe de ${ministryLabel.toLowerCase()}`}
       actions={
         <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
           <DialogTrigger asChild>
@@ -89,7 +91,7 @@ export function RolesPage() {
               <DialogDescription>
                 {editingRole
                   ? "Atualize o nome da função."
-                  : "Adicione uma nova função à equipe de mídia."}
+                  : `Adicione uma nova função à equipe de ${ministryLabel.toLowerCase()}.`}
               </DialogDescription>
             </DialogHeader>
             <div className="grid gap-4 py-4">

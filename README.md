@@ -1,6 +1,15 @@
-# Escala Mídia
+# Escala
 
-Sistema de escala semanal para equipes de mídia/apoio da igreja. Gera escalas automaticamente, permite edição manual e preview WhatsApp para copiar.
+Sistema de escala semanal para as equipes da igreja. Gera escalas automaticamente, permite edição manual e preview WhatsApp para copiar.
+
+Atende duas equipes, cada uma com o seu login e os seus dados isolados:
+
+| Equipe | Usuário | Funções que já vêm criadas |
+|---|---|---|
+| Mídia | `admin` (`ADMIN_*`) | Sonoplasta, Storymaker, Fotos, Videomaker |
+| Louvor | `louvor` (`LOUVOR_*`) | Baterista, Guitarrista, Tecladista, Baixista, Violão, Backing Vocal, Vocalista |
+
+Integrantes, funções, dias, disponibilidades e escalas de uma equipe nunca aparecem para a outra.
 
 ## Stack
 - FastAPI + SQLAlchemy + PostgreSQL + Alembic
@@ -9,7 +18,7 @@ Sistema de escala semanal para equipes de mídia/apoio da igreja. Gera escalas a
 
 ## Configuração
 
-Copie `backend/.env.example` para `backend/.env` e **altere as credenciais de admin e o `JWT_SECRET`** antes de subir em produção. A API exige login (JWT) em todos os endpoints de dados.
+Copie `backend/.env.example` para `backend/.env` e **altere as senhas das duas contas (`ADMIN_PASSWORD`, `LOUVOR_PASSWORD`) e o `JWT_SECRET`** antes de subir em produção. A API exige login (JWT) em todos os endpoints de dados, e o token carrega a equipe que define o escopo dos dados.
 
 ## Quickstart (Docker)
 ```bash

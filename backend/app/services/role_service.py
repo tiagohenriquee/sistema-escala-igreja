@@ -1,12 +1,13 @@
 from sqlalchemy.orm import Session
 
+from app.core.ministries import DEFAULT_MINISTRY
 from app.models import Role
 from app.repositories.role_repo import RoleRepository
 
 
 class RoleService:
-    def __init__(self, db: Session) -> None:
-        self.repo = RoleRepository(db)
+    def __init__(self, db: Session, ministry: str = DEFAULT_MINISTRY) -> None:
+        self.repo = RoleRepository(db, ministry)
 
     def list_roles(self) -> list[Role]:
         return self.repo.list()

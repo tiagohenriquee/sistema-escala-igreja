@@ -9,6 +9,8 @@ class RoleDefinition:
     id: int
     name: str
     order: int
+    # Quantas pessoas a função precisa neste dia.
+    quantity: int = 1
 
 
 @dataclass(frozen=True)

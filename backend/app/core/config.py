@@ -17,9 +17,11 @@ class Settings(BaseSettings):
 
     cors_origins: list[str] = ["http://localhost:5173"]
 
-    # Auth (single admin account)
+    # Auth — uma conta por ministério (o responsável de cada equipe)
     admin_username: str = "admin"
     admin_password: str = "change-me"
+    louvor_username: str = "louvor"
+    louvor_password: str = "change-me"
     jwt_secret: str = "change-me-in-production"
     jwt_algorithm: str = "HS256"
     jwt_expires_minutes: int = 720

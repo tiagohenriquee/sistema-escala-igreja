@@ -12,7 +12,7 @@ class SlotRepository(BaseRepository):
         stmt = (
             select(ServiceSlot)
             .options(joinedload(ServiceSlot.roles).joinedload(SlotRole.role))
-            .where(ServiceSlot.is_active.is_(True))
+            .where(ServiceSlot.ministry == self.ministry, ServiceSlot.is_active.is_(True))
             .order_by(ServiceSlot.order)
         )
         return self.db.execute(stmt).unique().scalars().all()

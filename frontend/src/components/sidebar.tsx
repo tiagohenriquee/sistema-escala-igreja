@@ -17,7 +17,7 @@ import {
 
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { clearToken } from "@/lib/auth";
+import { clearToken, getMinistry } from "@/lib/auth";
 
 const navigation = [
   { name: "Dashboard", href: "/", icon: LayoutDashboard },
@@ -35,6 +35,7 @@ export function Sidebar() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(false);
+  const { ministryLabel } = getMinistry();
 
   function handleLogout() {
     clearToken();
@@ -71,7 +72,9 @@ export function Sidebar() {
               <Calendar className="h-5 w-5 text-primary-foreground" />
             </div>
             <div>
-              <h1 className="text-sm font-semibold text-sidebar-foreground">Escala Mídia</h1>
+              <h1 className="text-sm font-semibold text-sidebar-foreground">
+                Escala {ministryLabel}
+              </h1>
               <p className="text-xs text-muted-foreground">Sistema de Gestão</p>
             </div>
           </div>
@@ -111,7 +114,7 @@ export function Sidebar() {
             </Button>
             <div className="rounded-lg bg-sidebar-accent/50 px-4 py-3">
               <p className="text-xs font-medium text-muted-foreground">Versão 1.0</p>
-              <p className="text-xs text-muted-foreground/70">Equipe de Mídia</p>
+              <p className="text-xs text-muted-foreground/70">Equipe de {ministryLabel}</p>
             </div>
           </div>
         </div>

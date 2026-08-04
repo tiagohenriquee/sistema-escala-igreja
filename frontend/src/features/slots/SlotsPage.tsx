@@ -42,7 +42,7 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { api } from "@/services/api";
-import type { Role, Slot } from "@/types";
+import type { Role, Slot, SlotRoleInput } from "@/types";
 
 const WEEKDAYS = [
   { value: 0, label: "Segunda-feira" },
@@ -57,12 +57,15 @@ const WEEKDAYS = [
 const weekdayLabel = (day: number | null) =>
   WEEKDAYS.find((w) => w.value === day)?.label ?? "Sem dia definido";
 
+const MAX_QUANTITY = 20;
+
 type SlotFormState = {
   label: string;
   day_of_week: number;
   order: number;
   is_active: boolean;
-  roleIds: number[];
+  /** Funções escolhidas, em ordem, com quantas pessoas cada uma precisa. */
+  roles: SlotRoleInput[];
 };
 
 const EMPTY_FORM: SlotFormState = {
@@ -70,7 +73,7 @@ const EMPTY_FORM: SlotFormState = {
   day_of_week: 6,
   order: 0,
   is_active: true,
-  roleIds: [],
+  roles: [],
 };
 
 export function SlotsPage() {
@@ -116,7 +119,7 @@ export function SlotsPage() {
       day_of_week: slot.day_of_week ?? 6,
       order: slot.order,
       is_active: slot.is_active,
-      roleIds: slot.roles.map((role) => role.id),
+      roles: slot.roles.map((role) => ({ role_id: role.id, quantity: role.quantity })),
     });
     setIsDialogOpen(true);
   };
@@ -124,9 +127,19 @@ export function SlotsPage() {
   const toggleRole = (roleId: number) => {
     setFormData((prev) => ({
       ...prev,
-      roleIds: prev.roleIds.includes(roleId)
-        ? prev.roleIds.filter((id) => id !== roleId)
-        : [...prev.roleIds, roleId],
+      roles: prev.roles.some((item) => item.role_id === roleId)
+        ? prev.roles.filter((item) => item.role_id !== roleId)
+        : [...prev.roles, { role_id: roleId, quantity: 1 }],
+    }));
+  };
+
+  const setRoleQuantity = (roleId: number, quantity: number) => {
+    const safe = Math.min(Math.max(quantity, 1), MAX_QUANTITY);
+    setFormData((prev) => ({
+      ...prev,
+      roles: prev.roles.map((item) =>
+        item.role_id === roleId ? { ...item, quantity: safe } : item
+      ),
     }));
   };
 
@@ -138,7 +151,7 @@ export function SlotsPage() {
       day_of_week: formData.day_of_week,
       order: formData.order,
       is_active: formData.is_active,
-      role_ids: formData.roleIds,
+      roles: formData.roles,
     };
 
     setIsSubmitting(true);
@@ -231,26 +244,45 @@ export function SlotsPage() {
               </div>
               <div className="grid gap-2">
                 <Label>Funções deste dia</Label>
+                <p className="text-xs text-muted-foreground">
+                  Marque as funções e informe quantas pessoas cada uma precisa neste dia.
+                </p>
                 {roles.length > 0 ? (
-                  <div className="grid grid-cols-2 gap-2">
-                    {roles.map((role) => (
-                      <div
-                        key={role.id}
-                        className="flex items-center space-x-2 rounded-lg border border-border p-3 hover:bg-muted/50"
-                      >
-                        <Checkbox
-                          id={`role-${role.id}`}
-                          checked={formData.roleIds.includes(role.id)}
-                          onCheckedChange={() => toggleRole(role.id)}
-                        />
-                        <label
-                          htmlFor={`role-${role.id}`}
-                          className="cursor-pointer text-sm font-medium leading-none"
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {roles.map((role) => {
+                      const selected = formData.roles.find((item) => item.role_id === role.id);
+                      return (
+                        <div
+                          key={role.id}
+                          className="flex items-center gap-2 rounded-lg border border-border p-3 hover:bg-muted/50"
                         >
-                          {role.name}
-                        </label>
-                      </div>
-                    ))}
+                          <Checkbox
+                            id={`role-${role.id}`}
+                            checked={selected !== undefined}
+                            onCheckedChange={() => toggleRole(role.id)}
+                          />
+                          <label
+                            htmlFor={`role-${role.id}`}
+                            className="min-w-0 flex-1 cursor-pointer truncate text-sm font-medium leading-none"
+                          >
+                            {role.name}
+                          </label>
+                          {selected && (
+                            <Input
+                              type="number"
+                              min={1}
+                              max={MAX_QUANTITY}
+                              aria-label={`Quantidade de ${role.name}`}
+                              value={selected.quantity}
+                              onChange={(event) =>
+                                setRoleQuantity(role.id, Number(event.target.value))
+                              }
+                              className="h-8 w-16 shrink-0 px-2 text-center"
+                            />
+                          )}
+                        </div>
+                      );
+                    })}
                   </div>
                 ) : (
                   <p className="text-sm text-muted-foreground">
@@ -342,6 +374,9 @@ export function SlotsPage() {
                   slot.roles.map((role) => (
                     <Badge key={role.id} variant="outline" className="text-xs">
                       {role.name}
+                      {role.quantity > 1 && (
+                        <span className="ml-1 text-primary">×{role.quantity}</span>
+                      )}
                     </Badge>
                   ))
                 )}

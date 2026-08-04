@@ -14,6 +14,8 @@ class SlotRole(Base, IdMixin):
     slot_id: Mapped[int] = mapped_column(ForeignKey("service_slots.id", ondelete="CASCADE"), nullable=False)
     role_id: Mapped[int] = mapped_column(ForeignKey("roles.id", ondelete="CASCADE"), nullable=False)
     order: Mapped[int] = mapped_column(SmallInteger, nullable=False, default=0)
+    # Quantas pessoas essa função precisa neste dia (ex.: 3 backing vocals).
+    quantity: Mapped[int] = mapped_column(SmallInteger, nullable=False, default=1)
 
     slot: Mapped["ServiceSlot"] = relationship(back_populates="roles")
     role: Mapped["Role"] = relationship(back_populates="slot_roles")

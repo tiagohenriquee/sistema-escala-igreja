@@ -1,12 +1,13 @@
 from sqlalchemy.orm import Session
 
+from app.core.ministries import DEFAULT_MINISTRY
 from app.models import Member
 from app.repositories.member_repo import MemberRepository
 
 
 class MemberService:
-    def __init__(self, db: Session) -> None:
-        self.repo = MemberRepository(db)
+    def __init__(self, db: Session, ministry: str = DEFAULT_MINISTRY) -> None:
+        self.repo = MemberRepository(db, ministry)
 
     def list_members(self) -> list[Member]:
         return self.repo.list()

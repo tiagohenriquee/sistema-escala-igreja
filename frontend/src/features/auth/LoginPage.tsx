@@ -23,6 +23,9 @@ const FEATURES = [
   { icon: MessageCircle, text: "Mensagem pronta para o WhatsApp" },
 ];
 
+// Cada equipe entra com a sua própria conta e enxerga apenas os seus dados.
+const TEAMS = "Mídia · Louvor";
+
 export function LoginPage() {
   const navigate = useNavigate();
   const [username, setUsername] = useState("");
@@ -68,14 +71,14 @@ export function LoginPage() {
                 <CalendarDays className="relative h-6 w-6 text-primary-foreground" />
               </div>
               <div>
-                <p className="text-sm font-semibold text-foreground">Escala Mídia</p>
-                <p className="text-xs text-muted-foreground">Sistema de Gestão</p>
+                <p className="text-sm font-semibold text-foreground">Escala</p>
+                <p className="text-xs text-muted-foreground">{TEAMS}</p>
               </div>
             </div>
 
             <div className="relative space-y-3">
               <h2 className="bg-gradient-to-br from-foreground to-foreground/60 bg-clip-text text-3xl font-bold leading-tight text-transparent">
-                Organize a escala da equipe de mídia em minutos.
+                Organize a escala da sua equipe em minutos.
               </h2>
               <p className="text-sm text-muted-foreground">
                 Rodízio justo, edição simples e mensagem pronta para enviar.
@@ -107,8 +110,8 @@ export function LoginPage() {
                 <CalendarDays className="relative h-7 w-7 text-primary-foreground" />
               </div>
               <div>
-                <h1 className="text-base font-semibold text-foreground">Escala Mídia</h1>
-                <p className="text-xs text-muted-foreground">Sistema de Gestão</p>
+                <h1 className="text-base font-semibold text-foreground">Escala</h1>
+                <p className="text-xs text-muted-foreground">{TEAMS}</p>
               </div>
             </div>
 
@@ -183,7 +186,7 @@ export function LoginPage() {
             </form>
 
             <p className="mt-6 text-center text-xs text-muted-foreground">
-              Acesso restrito à equipe de mídia
+              Acesso restrito aos responsáveis de cada equipe
             </p>
           </div>
         </div>

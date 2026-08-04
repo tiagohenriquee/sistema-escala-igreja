@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Body, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_db_session
+from app.api.deps import current_ministry, get_db_session
 from app.models import Member
 from app.schemas.member import MemberCreate, MemberOut, MemberUpdate, MemberWithRolesOut, RoleRef
 from app.services.member_service import MemberService
@@ -10,15 +10,22 @@ router = APIRouter(prefix="/members", tags=["members"])
 
 
 @router.get("", response_model=list[MemberWithRolesOut])
-def list_members(db: Session = Depends(get_db_session)):
-    service = MemberService(db)
+def list_members(
+    db: Session = Depends(get_db_session),
+    ministry: str = Depends(current_ministry),
+):
+    service = MemberService(db, ministry)
     members = service.list_members_with_roles()
     return [build_member_with_roles(m) for m in members]
 
 
 @router.post("", response_model=MemberWithRolesOut, status_code=status.HTTP_201_CREATED)
-def create_member(payload: MemberCreate, db: Session = Depends(get_db_session)):
-    service = MemberService(db)
+def create_member(
+    payload: MemberCreate,
+    db: Session = Depends(get_db_session),
+    ministry: str = Depends(current_ministry),
+):
+    service = MemberService(db, ministry)
     member = Member(**payload.model_dump())
     service.create_member(member)
     db.commit()
@@ -29,8 +36,12 @@ def create_member(payload: MemberCreate, db: Session = Depends(get_db_session)):
 
 
 @router.get("/{member_id}", response_model=MemberWithRolesOut)
-def get_member(member_id: int, db: Session = Depends(get_db_session)):
-    service = MemberService(db)
+def get_member(
+    member_id: int,
+    db: Session = Depends(get_db_session),
+    ministry: str = Depends(current_ministry),
+):
+    service = MemberService(db, ministry)
     member = service.get_member_with_roles(member_id)
     if not member:
         raise HTTPException(status_code=404, detail="Member not found")
@@ -38,8 +49,13 @@ def get_member(member_id: int, db: Session = Depends(get_db_session)):
 
 
 @router.put("/{member_id}", response_model=MemberWithRolesOut)
-def update_member(member_id: int, payload: MemberUpdate, db: Session = Depends(get_db_session)):
-    service = MemberService(db)
+def update_member(
+    member_id: int,
+    payload: MemberUpdate,
+    db: Session = Depends(get_db_session),
+    ministry: str = Depends(current_ministry),
+):
+    service = MemberService(db, ministry)
     member = service.get_member(member_id)
     if not member:
         raise HTTPException(status_code=404, detail="Member not found")
@@ -54,8 +70,13 @@ def update_member(member_id: int, payload: MemberUpdate, db: Session = Depends(g
 
 
 @router.patch("/{member_id}/active", response_model=MemberWithRolesOut)
-def set_member_active(member_id: int, is_active: bool, db: Session = Depends(get_db_session)):
-    service = MemberService(db)
+def set_member_active(
+    member_id: int,
+    is_active: bool,
+    db: Session = Depends(get_db_session),
+    ministry: str = Depends(current_ministry),
+):
+    service = MemberService(db, ministry)
     member = service.get_member(member_id)
     if not member:
         raise HTTPException(status_code=404, detail="Member not found")
@@ -72,8 +93,9 @@ def replace_member_roles(
     member_id: int,
     role_ids: list[int] = Body(...),
     db: Session = Depends(get_db_session),
+    ministry: str = Depends(current_ministry),
 ):
-    service = MemberService(db)
+    service = MemberService(db, ministry)
     member = service.get_member(member_id)
     if not member:
         raise HTTPException(status_code=404, detail="Member not found")

@@ -34,7 +34,11 @@ def _slot_date_label(week_start_date: date, day_of_week: int | None, fallback: s
     return f"{weekday_name} — {slot_date.strftime('%d/%m')}"
 
 
-def format_whatsapp_message(week_start_date: date, items: list[WhatsappItem]) -> str:
+def format_whatsapp_message(
+    week_start_date: date,
+    items: list[WhatsappItem],
+    team_label: str = "Equipe de Mídia",
+) -> str:
     grouped: dict[str, list[WhatsappItem]] = defaultdict(list)
     slot_meta: dict[str, tuple[int, str, int | None]] = {}
     for item in items:
@@ -46,7 +50,7 @@ def format_whatsapp_message(week_start_date: date, items: list[WhatsappItem]) ->
     # Cabeçalho
     lines.append("*A paz do Senhor!*")
     lines.append("")
-    lines.append("Segue a *Escala da Equipe de Mídia* para esta semana.")
+    lines.append(f"Segue a *Escala da {team_label}* para esta semana.")
     lines.append(f"*Período:* {_format_week_range(week_start_date)}")
     lines.append(SEPARATOR)
 

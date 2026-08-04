@@ -34,6 +34,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import { getMinistry } from "@/lib/auth";
 import { api } from "@/services/api";
 import type { Member, Role } from "@/types";
 
@@ -54,6 +55,7 @@ const EMPTY_FORM: MemberFormState = {
 };
 
 export function MembersPage() {
+  const { ministryLabel } = getMinistry();
   const [members, setMembers] = useState<Member[]>([]);
   const [roles, setRoles] = useState<Role[]>([]);
   const [searchTerm, setSearchTerm] = useState("");
@@ -157,7 +159,7 @@ export function MembersPage() {
   return (
     <AppLayout
       title="Integrantes"
-      description="Gerencie os membros da equipe de mídia"
+      description={`Gerencie os membros da equipe de ${ministryLabel.toLowerCase()}`}
       actions={
         <Dialog open={isDialogOpen} onOpenChange={handleDialogChange}>
           <DialogTrigger asChild>

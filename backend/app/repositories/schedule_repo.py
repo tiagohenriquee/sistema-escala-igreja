@@ -9,7 +9,11 @@ from app.repositories.base import BaseRepository
 
 class ScheduleRepository(BaseRepository):
     def list(self) -> list[Schedule]:
-        stmt = select(Schedule).order_by(Schedule.week_start_date.desc())
+        stmt = (
+            select(Schedule)
+            .where(Schedule.ministry == self.ministry)
+            .order_by(Schedule.week_start_date.desc())
+        )
         return list(self.db.scalars(stmt))
 
     def get(self, schedule_id: int) -> Schedule | None:
@@ -20,11 +24,12 @@ class ScheduleRepository(BaseRepository):
                 joinedload(Schedule.items).joinedload(ScheduleItem.role),
                 joinedload(Schedule.items).joinedload(ScheduleItem.slot),
             )
-            .where(Schedule.id == schedule_id)
+            .where(Schedule.id == schedule_id, Schedule.ministry == self.ministry)
         )
         return self.db.execute(stmt).unique().scalars().first()
 
     def create(self, schedule: Schedule) -> Schedule:
+        schedule.ministry = self.ministry
         self.db.add(schedule)
         self.db.flush()
         return schedule

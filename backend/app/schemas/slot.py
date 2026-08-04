@@ -1,4 +1,7 @@
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
+
+# Teto defensivo: evita que um erro de digitação crie centenas de vagas.
+MAX_ROLE_QUANTITY = 20
 
 
 class SlotRoleRef(BaseModel):
@@ -6,6 +9,13 @@ class SlotRoleRef(BaseModel):
 
     id: int
     name: str
+    # Quantas pessoas essa função precisa neste dia.
+    quantity: int = 1
+
+
+class SlotRoleInput(BaseModel):
+    role_id: int
+    quantity: int = Field(default=1, ge=1, le=MAX_ROLE_QUANTITY)
 
 
 class SlotBase(BaseModel):
@@ -16,7 +26,7 @@ class SlotBase(BaseModel):
 
 
 class SlotCreate(SlotBase):
-    role_ids: list[int] = []
+    roles: list[SlotRoleInput] = []
 
 
 class SlotUpdate(BaseModel):
@@ -24,7 +34,7 @@ class SlotUpdate(BaseModel):
     day_of_week: int | None = None
     order: int | None = None
     is_active: bool | None = None
-    role_ids: list[int] | None = None
+    roles: list[SlotRoleInput] | None = None
 
 
 class SlotOut(SlotBase):

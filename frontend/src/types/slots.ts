@@ -1,3 +1,10 @@
+export interface SlotRoleRef {
+  id: number;
+  name: string;
+  /** Quantas pessoas essa função precisa neste dia. */
+  quantity: number;
+}
+
 export interface Slot {
   id: number;
   code: string;
@@ -5,7 +12,12 @@ export interface Slot {
   day_of_week: number | null;
   order: number;
   is_active: boolean;
-  roles: { id: number; name: string }[];
+  roles: SlotRoleRef[];
+}
+
+export interface SlotRoleInput {
+  role_id: number;
+  quantity: number;
 }
 
 export interface SlotPayload {
@@ -13,5 +25,5 @@ export interface SlotPayload {
   day_of_week: number | null;
   order: number;
   is_active: boolean;
-  role_ids: number[];
+  roles: SlotRoleInput[];
 }

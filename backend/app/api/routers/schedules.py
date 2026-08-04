@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_db_session
+from app.api.deps import current_ministry, get_db_session
 from app.models import ScheduleItem
 from app.schemas.schedule import (
     ScheduleGenerateRequest,
@@ -16,8 +16,12 @@ router = APIRouter(prefix="/schedules", tags=["schedules"])
 
 
 @router.post("/generate", response_model=ScheduleOut, status_code=status.HTTP_201_CREATED)
-def generate_schedule(payload: ScheduleGenerateRequest, db: Session = Depends(get_db_session)):
-    service = ScheduleService(db)
+def generate_schedule(
+    payload: ScheduleGenerateRequest,
+    db: Session = Depends(get_db_session),
+    ministry: str = Depends(current_ministry),
+):
+    service = ScheduleService(db, ministry)
     try:
         schedule = service.generate_schedule(payload.week_start_date)
     except ValueError as exc:
@@ -29,14 +33,21 @@ def generate_schedule(payload: ScheduleGenerateRequest, db: Session = Depends(ge
 
 
 @router.get("", response_model=list[ScheduleSummaryOut])
-def list_schedules(db: Session = Depends(get_db_session)):
-    service = ScheduleService(db)
+def list_schedules(
+    db: Session = Depends(get_db_session),
+    ministry: str = Depends(current_ministry),
+):
+    service = ScheduleService(db, ministry)
     return service.list_schedules()
 
 
 @router.get("/{schedule_id}", response_model=ScheduleOut)
-def get_schedule(schedule_id: int, db: Session = Depends(get_db_session)):
-    service = ScheduleService(db)
+def get_schedule(
+    schedule_id: int,
+    db: Session = Depends(get_db_session),
+    ministry: str = Depends(current_ministry),
+):
+    service = ScheduleService(db, ministry)
     schedule = service.get_schedule(schedule_id)
     if not schedule:
         raise HTTPException(status_code=404, detail="Schedule not found")
@@ -44,8 +55,13 @@ def get_schedule(schedule_id: int, db: Session = Depends(get_db_session)):
 
 
 @router.put("/{schedule_id}", response_model=ScheduleOut)
-def update_schedule(schedule_id: int, payload: ScheduleUpdateRequest, db: Session = Depends(get_db_session)):
-    service = ScheduleService(db)
+def update_schedule(
+    schedule_id: int,
+    payload: ScheduleUpdateRequest,
+    db: Session = Depends(get_db_session),
+    ministry: str = Depends(current_ministry),
+):
+    service = ScheduleService(db, ministry)
     schedule = service.get_schedule(schedule_id)
     if not schedule:
         raise HTTPException(status_code=404, detail="Schedule not found")
@@ -70,8 +86,12 @@ def update_schedule(schedule_id: int, payload: ScheduleUpdateRequest, db: Sessio
 
 
 @router.post("/{schedule_id}/approve", response_model=ScheduleOut)
-def approve_schedule(schedule_id: int, db: Session = Depends(get_db_session)):
-    service = ScheduleService(db)
+def approve_schedule(
+    schedule_id: int,
+    db: Session = Depends(get_db_session),
+    ministry: str = Depends(current_ministry),
+):
+    service = ScheduleService(db, ministry)
     schedule = service.get_schedule(schedule_id)
     if not schedule:
         raise HTTPException(status_code=404, detail="Schedule not found")
@@ -82,8 +102,12 @@ def approve_schedule(schedule_id: int, db: Session = Depends(get_db_session)):
 
 
 @router.get("/{schedule_id}/whatsapp-preview", response_model=WhatsappPreview)
-def whatsapp_preview(schedule_id: int, db: Session = Depends(get_db_session)):
-    service = ScheduleService(db)
+def whatsapp_preview(
+    schedule_id: int,
+    db: Session = Depends(get_db_session),
+    ministry: str = Depends(current_ministry),
+):
+    service = ScheduleService(db, ministry)
     schedule = service.get_schedule(schedule_id)
     if not schedule:
         raise HTTPException(status_code=404, detail="Schedule not found")

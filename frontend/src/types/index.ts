@@ -8,4 +8,4 @@ export type {
   ScheduleSummary,
   WhatsappPreview,
 } from "./schedules";
-export type { Slot, SlotPayload } from "./slots";
+export type { Slot, SlotPayload, SlotRoleInput, SlotRoleRef } from "./slots";

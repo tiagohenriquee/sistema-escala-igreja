@@ -27,6 +27,8 @@ services:
       CORS_ORIGINS: '["http://localhost:5173","http://localhost:8080"]'
       ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-change-me}
+      LOUVOR_USERNAME: ${LOUVOR_USERNAME:-louvor}
+      LOUVOR_PASSWORD: ${LOUVOR_PASSWORD:-change-me}
       JWT_SECRET: ${JWT_SECRET:-change-me-in-production}
     ports:
       - "8000:8000"

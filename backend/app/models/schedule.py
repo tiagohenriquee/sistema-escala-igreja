@@ -3,9 +3,10 @@ from __future__ import annotations
 from datetime import datetime, date
 from enum import Enum as PyEnum
 
-from sqlalchemy import Date, DateTime, Enum, func
+from sqlalchemy import Date, DateTime, Enum, String, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from app.core.ministries import DEFAULT_MINISTRY
 from app.db.base import Base
 from app.models.base import IdMixin
 
@@ -19,6 +20,9 @@ class ScheduleStatus(str, PyEnum):
 class Schedule(Base, IdMixin):
     __tablename__ = "schedules"
 
+    ministry: Mapped[str] = mapped_column(
+        String(20), nullable=False, default=DEFAULT_MINISTRY, index=True
+    )
     week_start_date: Mapped[date] = mapped_column(Date, nullable=False)
     status: Mapped[str] = mapped_column(
         Enum(

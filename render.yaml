@@ -12,10 +12,16 @@ services:
       # Cole a connection string do Neon (use o prefixo postgresql+psycopg://)
       - key: DATABASE_URL
         sync: false
+      # Responsável pela mídia
       - key: ADMIN_USERNAME
         value: admin
       # Defina uma senha forte no painel do Render
       - key: ADMIN_PASSWORD
+        sync: false
+      # Responsável pelo louvor
+      - key: LOUVOR_USERNAME
+        value: louvor
+      - key: LOUVOR_PASSWORD
         sync: false
       # Render gera um segredo aleatório automaticamente
       - key: JWT_SECRET

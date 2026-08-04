@@ -10,9 +10,22 @@ import type {
   SlotPayload,
   WhatsappPreview,
 } from "../types";
-import { clearToken, getToken, setToken } from "../lib/auth";
+import { clearToken, getToken, setMinistry, setToken } from "../lib/auth";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000";
+
+/** Erros do FastAPI vêm como {"detail": "..."} — mostra a mensagem, não o JSON cru. */
+async function readErrorMessage(response: Response): Promise<string> {
+  const body = await response.text();
+  if (!body) return "Erro ao comunicar com a API";
+  try {
+    const { detail } = JSON.parse(body) as { detail?: unknown };
+    if (typeof detail === "string") return detail;
+  } catch {
+    // Corpo não é JSON — cai no texto bruto abaixo.
+  }
+  return body;
+}
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const token = getToken();
@@ -34,8 +47,7 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   }
 
   if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(errorText || "Erro ao comunicar com a API");
+    throw new Error(await readErrorMessage(response));
   }
 
   if (response.status === 204) {
@@ -58,8 +70,13 @@ export const api = {
     if (!response.ok) {
       throw new Error("Erro ao comunicar com a API");
     }
-    const { access_token } = (await response.json()) as { access_token: string };
+    const { access_token, ministry, ministry_label } = (await response.json()) as {
+      access_token: string;
+      ministry: string;
+      ministry_label: string;
+    };
     setToken(access_token);
+    setMinistry(ministry, ministry_label);
     return access_token;
   },
 

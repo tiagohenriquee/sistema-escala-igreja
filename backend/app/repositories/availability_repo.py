@@ -2,13 +2,18 @@ from __future__ import annotations
 
 from sqlalchemy import select
 
-from app.models import Availability
+from app.models import Availability, Member
 from app.repositories.base import BaseRepository
 
 
 class AvailabilityRepository(BaseRepository):
     def list(self) -> list[Availability]:
-        return list(self.db.scalars(select(Availability)))
+        stmt = (
+            select(Availability)
+            .join(Member, Availability.member_id == Member.id)
+            .where(Member.ministry == self.ministry)
+        )
+        return list(self.db.scalars(stmt))
 
     def list_by_member(self, member_id: int) -> list[Availability]:
         stmt = select(Availability).where(Availability.member_id == member_id)

@@ -38,7 +38,7 @@ git push -u origin main
 
 ## 🗄️ Passo 1 — Banco de dados no Neon
 
-1. Acesse https://neon.tech e clique em **Sign up** (pode entrar com o GitHub).
+1. Acesse https://neonno neopn .tech e clique em **Sign up** (pode entrar com o GitHub).
 2. Crie um projeto (**Create project**). Dê um nome, ex.: `escala`. Pode deixar a região padrão.
 3. Assim que criar, o Neon mostra uma **Connection string**. Vai ser algo assim:
 
@@ -69,10 +69,12 @@ git push -u origin main
    | Campo | O que colocar |
    |---|---|
    | `DATABASE_URL` | a string do Neon do Passo 1 (com `postgresql+psycopg://`) |
-   | `ADMIN_PASSWORD` | uma senha forte sua (será a senha de login no sistema) |
+   | `ADMIN_PASSWORD` | senha do **responsável pela mídia** |
+   | `LOUVOR_PASSWORD` | senha do **responsável pelo louvor** (use uma senha diferente) |
    | `CORS_ORIGINS` | deixe **temporariamente** assim: `["http://localhost:5173"]` (ajustamos no Passo 4) |
 
-   > `JWT_SECRET` o Render gera sozinho. `ADMIN_USERNAME` já vem como `admin`.
+   > `JWT_SECRET` o Render gera sozinho. Os usuários já vêm prontos:
+   > `ADMIN_USERNAME=admin` (mídia) e `LOUVOR_USERNAME=louvor` (louvor).
 
 5. Clique em **Apply** / **Create**. O Render vai construir e subir o backend (demora alguns minutos na primeira vez).
 6. Quando terminar, no topo da página do serviço aparece a URL pública, algo como:
@@ -129,9 +131,17 @@ Por segurança, o backend só aceita pedidos de endereços que você autorizar. 
 
 1. Abra a URL da Vercel (`https://escala-midia.vercel.app`).
 2. Vai cair na tela de **login**.
-3. Entre com:
-   - **Usuário:** `admin`
-   - **Senha:** a que você definiu no `ADMIN_PASSWORD` (Passo 2).
+3. Entre com uma das duas contas:
+
+   | Equipe | Usuário | Senha |
+   |---|---|---|
+   | Mídia | `admin` | a de `ADMIN_PASSWORD` (Passo 2) |
+   | Louvor | `louvor` | a de `LOUVOR_PASSWORD` (Passo 2) |
+
+   > Cada conta enxerga **apenas** os seus integrantes, funções, dias e escalas.
+   > As funções já vêm criadas: mídia (Sonoplasta, Storymaker, Fotos, Videomaker)
+   > e louvor (Baterista, Guitarrista, Tecladista, Baixista, Violão, Backing Vocal,
+   > Vocalista). Dá para editar tudo depois nas telas **Funções** e **Dias da Escala**.
 
 > Se der erro no primeiro clique, pode ser o backend "acordando" (passo 2, aviso do soninho). Espere ~30s e tente de novo.
 
@@ -151,4 +161,5 @@ Sempre que você mudar o código e der `git push`, **Render e Vercel publicam au
 | Primeira chamada muito lenta | Backend dormindo (plano free) | Normal; espere ~30–50s |
 | `/health` não responde | Backend não subiu | Veja os **Logs** no Render; cheque se a `DATABASE_URL` tem `postgresql+psycopg://` |
 | Página em branco / 404 ao recarregar | Falta o `vercel.json` | Ele já está no projeto; confirme que o **Root Directory** na Vercel é `frontend` |
-| Não loga, senha "errada" | `ADMIN_PASSWORD` diferente | Confira a variável no Render |
+| Não loga, senha "errada" | `ADMIN_PASSWORD` / `LOUVOR_PASSWORD` diferente | Confira a variável no Render |
+| Louvor vê os dados da mídia | login feito com a conta errada | Saia e entre com o usuário `louvor` |

@@ -5,6 +5,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
 from app.core.config import get_settings
+from app.core.ministries import DEFAULT_MINISTRY, get_ministry
 from app.domain.scheduling import (
     AssignmentRecord,
     MemberConstraints,
@@ -23,6 +24,7 @@ from app.models import (
     Schedule,
     ScheduleItem,
     ScheduleStatus,
+    ServiceSlot,
     SlotRole,
 )
 from app.repositories.schedule_repo import ScheduleRepository
@@ -30,10 +32,11 @@ from app.repositories.slot_repo import SlotRepository
 
 
 class ScheduleService:
-    def __init__(self, db: Session) -> None:
+    def __init__(self, db: Session, ministry: str = DEFAULT_MINISTRY) -> None:
         self.db = db
-        self.repo = ScheduleRepository(db)
-        self.slot_repo = SlotRepository(db)
+        self.ministry = ministry
+        self.repo = ScheduleRepository(db, ministry)
+        self.slot_repo = SlotRepository(db, ministry)
         self.settings = get_settings()
 
     def list_schedules(self) -> list[Schedule]:
@@ -47,7 +50,12 @@ class ScheduleService:
         slot_defs: list[SlotDefinition] = []
         for slot in slots:
             role_defs = [
-                RoleDefinition(id=slot_role.role.id, name=slot_role.role.name, order=slot_role.order)
+                RoleDefinition(
+                    id=slot_role.role.id,
+                    name=slot_role.role.name,
+                    order=slot_role.order,
+                    quantity=slot_role.quantity,
+                )
                 for slot_role in slot.roles
             ]
             slot_defs.append(
@@ -62,10 +70,14 @@ class ScheduleService:
             )
         all_slot_ids = {slot.id for slot in slots}
 
-        stmt = select(Member).options(
-            joinedload(Member.roles),
-            joinedload(Member.availabilities),
-            joinedload(Member.constraints),
+        stmt = (
+            select(Member)
+            .options(
+                joinedload(Member.roles),
+                joinedload(Member.availabilities),
+                joinedload(Member.constraints),
+            )
+            .where(Member.ministry == self.ministry)
         )
         members = self.db.execute(stmt).unique().scalars().all()
 
@@ -101,7 +113,14 @@ class ScheduleService:
             )
 
         history_cutoff = week_start_date - timedelta(days=self.settings.scheduling_history_days)
-        history_stmt = select(AssignmentHistory).where(AssignmentHistory.assigned_date >= history_cutoff)
+        history_stmt = (
+            select(AssignmentHistory)
+            .join(Member, AssignmentHistory.member_id == Member.id)
+            .where(
+                AssignmentHistory.assigned_date >= history_cutoff,
+                Member.ministry == self.ministry,
+            )
+        )
         history_records = list(self.db.scalars(history_stmt))
         history: list[AssignmentRecord] = [
             AssignmentRecord(
@@ -121,14 +140,21 @@ class ScheduleService:
         )
 
     def get_by_week(self, week_start_date: date) -> Schedule | None:
-        stmt = select(Schedule).where(Schedule.week_start_date == week_start_date)
+        stmt = select(Schedule).where(
+            Schedule.week_start_date == week_start_date,
+            Schedule.ministry == self.ministry,
+        )
         return self.db.scalars(stmt).first()
 
     def generate_schedule(self, week_start_date: date) -> Schedule:
         if self.get_by_week(week_start_date) is not None:
             raise ValueError(f"Já existe uma escala para a semana de {week_start_date.isoformat()}")
 
-        schedule = Schedule(week_start_date=week_start_date, status=ScheduleStatus.DRAFT)
+        schedule = Schedule(
+            ministry=self.ministry,
+            week_start_date=week_start_date,
+            status=ScheduleStatus.DRAFT,
+        )
         self.repo.create(schedule)
 
         schedule_input = self._build_input(week_start_date)
@@ -147,9 +173,14 @@ class ScheduleService:
         return schedule
 
     def _member_has_role(self, member_id: int, role_id: int) -> bool:
-        stmt = select(MemberRole).where(
-            MemberRole.member_id == member_id,
-            MemberRole.role_id == role_id,
+        stmt = (
+            select(MemberRole)
+            .join(Member, MemberRole.member_id == Member.id)
+            .where(
+                MemberRole.member_id == member_id,
+                MemberRole.role_id == role_id,
+                Member.ministry == self.ministry,
+            )
         )
         return self.db.scalars(stmt).first() is not None
 
@@ -167,12 +198,24 @@ class ScheduleService:
         keep_ids: set[int] = set()
         to_create: list[ScheduleItem] = []
 
+        # (dia, função, integrante) já usados no payload — a mesma pessoa não pode
+        # ocupar duas vagas da mesma função no mesmo dia.
+        seen: set[tuple[int, int, int]] = set()
+
         for update in updates:
             # Um integrante só pode ser escalado para uma função que ele possui.
             if update.member_id is not None and not self._member_has_role(
                 update.member_id, update.role_id
             ):
                 raise ValueError("Integrante não possui a função selecionada")
+
+            if update.member_id is not None:
+                key = (update.slot_id, update.role_id, update.member_id)
+                if key in seen:
+                    raise ValueError(
+                        "O mesmo integrante não pode ocupar duas vagas da mesma função no mesmo dia."
+                    )
+                seen.add(key)
 
             item = existing.get(update.id) if update.id is not None else None
             if item is not None:
@@ -184,8 +227,9 @@ class ScheduleService:
             else:
                 to_create.append(update)
 
-        # Remove primeiro os itens retirados, para que reabrir uma (dia, função)
-        # na mesma requisição não colida com a restrição de unicidade.
+        # Remove primeiro os itens retirados, para que reabrir uma
+        # (dia, função, integrante) na mesma requisição não colida com a
+        # restrição de unicidade.
         for item_id, item in existing.items():
             if item_id not in keep_ids:
                 self.db.delete(item)
@@ -205,7 +249,9 @@ class ScheduleService:
             self.db.flush()
         except IntegrityError as exc:
             self.db.rollback()
-            raise ValueError("Essa função já está neste dia.") from exc
+            raise ValueError(
+                "O mesmo integrante não pode ocupar duas vagas da mesma função no mesmo dia."
+            ) from exc
         return schedule
 
     def approve(self, schedule: Schedule) -> Schedule:
@@ -254,8 +300,16 @@ class ScheduleService:
                     slot_day_of_week=item.slot.day_of_week,
                 )
             )
-        return format_whatsapp_message(schedule.week_start_date, items)
+        return format_whatsapp_message(
+            schedule.week_start_date,
+            items,
+            team_label=get_ministry(self.ministry).team_label,
+        )
 
     def get_slot_roles(self) -> list[SlotRole]:
-        stmt = select(SlotRole)
+        stmt = (
+            select(SlotRole)
+            .join(ServiceSlot, SlotRole.slot_id == ServiceSlot.id)
+            .where(ServiceSlot.ministry == self.ministry)
+        )
         return list(self.db.scalars(stmt))

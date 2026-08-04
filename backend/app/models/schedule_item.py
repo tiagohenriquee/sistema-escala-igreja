@@ -9,7 +9,14 @@ from app.models.base import IdMixin
 
 class ScheduleItem(Base, IdMixin):
     __tablename__ = "schedule_items"
-    __table_args__ = (UniqueConstraint("schedule_id", "slot_id", "role_id", name="uq_schedule_slot_role"),)
+    # Uma função pode ter várias vagas no mesmo dia, mas a mesma pessoa não pode
+    # ocupar duas delas. Vagas em aberto (member_id NULL) não colidem entre si —
+    # no Postgres, NULLs são sempre distintos para efeito de unicidade.
+    __table_args__ = (
+        UniqueConstraint(
+            "schedule_id", "slot_id", "role_id", "member_id", name="uq_schedule_slot_role_member"
+        ),
+    )
 
     schedule_id: Mapped[int] = mapped_column(ForeignKey("schedules.id", ondelete="CASCADE"), nullable=False)
     slot_id: Mapped[int] = mapped_column(ForeignKey("service_slots.id", ondelete="CASCADE"), nullable=False)

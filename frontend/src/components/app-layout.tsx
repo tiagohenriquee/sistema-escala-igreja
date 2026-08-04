@@ -1,6 +1,7 @@
-import { ReactNode } from "react";
+import { ReactNode, useEffect } from "react";
 
 import { Sidebar } from "@/components/sidebar";
+import { getMinistry } from "@/lib/auth";
 
 interface AppLayoutProps {
   children: ReactNode;
@@ -10,6 +11,13 @@ interface AppLayoutProps {
 }
 
 export function AppLayout({ children, title, description, actions }: AppLayoutProps) {
+  const { ministryLabel } = getMinistry();
+
+  // A aba do navegador identifica a equipe de quem está logado.
+  useEffect(() => {
+    document.title = `Escala ${ministryLabel}`;
+  }, [ministryLabel]);
+
   return (
     <div className="min-h-screen bg-background">
       <Sidebar />

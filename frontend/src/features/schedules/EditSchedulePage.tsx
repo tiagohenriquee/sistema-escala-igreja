@@ -59,6 +59,7 @@ export function EditSchedulePage() {
   const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [hasChanges, setHasChanges] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   useEffect(() => {
     api.listRoles().then(setRoles).catch(() => setRoles([]));
@@ -84,6 +85,7 @@ export function EditSchedulePage() {
 
   const loadSchedule = async (id: string) => {
     setIsLoading(true);
+    setSaveError(null);
     try {
       const found = await api.getSchedule(Number(id));
       setSchedule(found);
@@ -143,6 +145,7 @@ export function EditSchedulePage() {
     if (!schedule) return;
 
     setIsSaving(true);
+    setSaveError(null);
     try {
       // Itens novos (id temporário negativo) são enviados sem id para o backend criar.
       const payload: ScheduleItemInput[] = schedule.items.map((item) =>
@@ -153,6 +156,8 @@ export function EditSchedulePage() {
       const updated = await api.updateSchedule(schedule.id, payload);
       setSchedule(updated);
       setHasChanges(false);
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : "Erro ao salvar a escala");
     } finally {
       setIsSaving(false);
     }
@@ -321,11 +326,14 @@ export function EditSchedulePage() {
             </div>
           </CardHeader>
           <CardContent>
+            {saveError && (
+              <div className="mb-4 rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+                {saveError}
+              </div>
+            )}
             <div className="space-y-6">
               {visibleSlots.map((slot) => {
                 const slotItems = schedule.items.filter((item) => item.slot_id === slot.id);
-                const usedRoleIds = new Set(slotItems.map((item) => item.role_id));
-                const availableRoles = roles.filter((role) => !usedRoleIds.has(role.id));
 
                 return (
                   <div key={slot.id} className="rounded-lg border border-border">
@@ -379,6 +387,17 @@ export function EditSchedulePage() {
                                     .filter((member) =>
                                       member.roles?.some((role) => role.id === item.role_id)
                                     )
+                                    // Quem já ocupa outra vaga desta mesma função
+                                    // neste dia sai da lista.
+                                    .filter(
+                                      (member) =>
+                                        !slotItems.some(
+                                          (other) =>
+                                            other.id !== item.id &&
+                                            other.role_id === item.role_id &&
+                                            other.member_id === member.id
+                                        )
+                                    )
                                     .map((member) => (
                                       <SelectItem key={member.id} value={member.id.toString()}>
                                         {member.name}
@@ -401,7 +420,7 @@ export function EditSchedulePage() {
                         </div>
                       ))}
 
-                      {availableRoles.length > 0 && (
+                      {roles.length > 0 && (
                         <Select
                           value=""
                           onValueChange={(value) => addRole(slot.id, Number(value))}
@@ -409,11 +428,11 @@ export function EditSchedulePage() {
                           <SelectTrigger className="w-full border-dashed text-muted-foreground sm:w-72">
                             <span className="flex items-center gap-2">
                               <Plus className="h-4 w-4" />
-                              <SelectValue placeholder="Adicionar função a este dia" />
+                              <SelectValue placeholder="Adicionar vaga a este dia" />
                             </span>
                           </SelectTrigger>
                           <SelectContent>
-                            {availableRoles.map((role) => (
+                            {roles.map((role) => (
                               <SelectItem key={role.id} value={role.id.toString()}>
                                 {role.name}
                               </SelectItem>
