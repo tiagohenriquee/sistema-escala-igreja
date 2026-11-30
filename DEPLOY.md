@@ -161,5 +161,7 @@ Sempre que você mudar o código e der `git push`, **Render e Vercel publicam au
 | Primeira chamada muito lenta | Backend dormindo (plano free) | Normal; espere ~30–50s |
 | `/health` não responde | Backend não subiu | Veja os **Logs** no Render; cheque se a `DATABASE_URL` tem `postgresql+psycopg://` |
 | Página em branco / 404 ao recarregar | Falta o `vercel.json` | Ele já está no projeto; confirme que o **Root Directory** na Vercel é `frontend` |
-| Não loga, senha "errada" | `ADMIN_PASSWORD` / `LOUVOR_PASSWORD` diferente | Confira a variável no Render |
+| Não loga, senha "errada" | No **primeiro** deploy: `ADMIN_PASSWORD` / `LOUVOR_PASSWORD` diferente. Depois: a senha foi trocada no painel | As variáveis só criam o primeiro usuário. Depois disso, peça a outro responsável para redefinir sua senha em **Usuários** |
+| "Muitas tentativas de login" | 5 senhas erradas seguidas | Aguarde 15 minutos |
+| Render não sobe: "Configuração de autenticação insegura" / "Defina uma senha real" | `JWT_SECRET` ou senha inicial no padrão `change-me` | Defina valores reais nas variáveis do Render |
 | Louvor vê os dados da mídia | login feito com a conta errada | Saia e entre com o usuário `louvor` |

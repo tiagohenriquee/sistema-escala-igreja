@@ -8,4 +8,5 @@ export type {
   ScheduleSummary,
   WhatsappPreview,
 } from "./schedules";
-export type { Slot, SlotPayload, SlotRoleInput, SlotRoleRef } from "./slots";
+export type { Slot, SlotDeleteResult, SlotPayload, SlotRoleInput, SlotRoleRef } from "./slots";
+export type { User, UserCreate, UserUpdate } from "./users";

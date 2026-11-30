@@ -198,7 +198,14 @@ export function HistoryPage() {
                       </td>
                       <td className="py-4 text-sm text-muted-foreground">
                         {schedule.approved_at ? (
-                          formatDateTime(schedule.approved_at)
+                          <div>
+                            <div>{formatDateTime(schedule.approved_at)}</div>
+                            {schedule.approved_by_name && (
+                              <div className="text-xs text-muted-foreground/70">
+                                por {schedule.approved_by_name}
+                              </div>
+                            )}
+                          </div>
                         ) : (
                           <span className="text-muted-foreground/50">-</span>
                         )}

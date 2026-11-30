@@ -6,9 +6,10 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
-from app.core.ministries import DEFAULT_MINISTRY, MINISTRIES
-from app.core.security import credentials_version, decode_access_token
+from app.core.ministries import MINISTRIES
+from app.core.security import decode_access_token
 from app.db.session import get_db
+from app.models import User
 
 # auto_error=False: sem header devolvemos 401 (com WWW-Authenticate) em vez do
 # 403 padrão do FastAPI, assim o painel trata tudo como "sessão expirada".
@@ -17,7 +18,9 @@ _bearer = HTTPBearer(auto_error=False)
 
 @dataclass(frozen=True)
 class AuthContext:
+    user_id: int
     username: str
+    name: str
     ministry: str
     expires_at: int
 
@@ -36,26 +39,32 @@ def get_db_session() -> Generator[Session, None, None]:
 
 def require_auth(
     credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
+    db: Session = Depends(get_db_session),
 ) -> AuthContext:
     if credentials is None or credentials.scheme.lower() != "bearer":
         raise _unauthorized("Autenticação necessária")
     try:
         payload = decode_access_token(credentials.credentials)
-    except jwt.PyJWTError as exc:
+        user_id = int(payload["sub"])
+    except (jwt.PyJWTError, ValueError, TypeError) as exc:
         raise _unauthorized() from exc
 
-    # Tokens emitidos antes da separação por ministério não têm a claim.
-    ministry = payload.get("ministry") or DEFAULT_MINISTRY
-    if ministry not in MINISTRIES:
-        raise _unauthorized()
-
-    # Senha da conta trocada depois que o token foi emitido → token revogado.
-    if payload.get("cv") != credentials_version(ministry):
+    user = db.get(User, user_id)
+    # Usuário removido/desativado, senha trocada ou "sair de todos" → token revogado.
+    if (
+        user is None
+        or not user.is_active
+        or user.token_version != payload.get("tv")
+        or user.ministry != payload.get("ministry")
+        or user.ministry not in MINISTRIES
+    ):
         raise _unauthorized()
 
     return AuthContext(
-        username=str(payload.get("sub", "")),
-        ministry=ministry,
+        user_id=user.id,
+        username=user.username,
+        name=user.name,
+        ministry=user.ministry,
         expires_at=int(payload["exp"]),
     )
 
@@ -63,3 +72,10 @@ def require_auth(
 def current_ministry(auth: AuthContext = Depends(require_auth)) -> str:
     """Slug do ministério do usuário logado — escopo de todos os dados."""
     return auth.ministry
+
+
+def current_user(auth: AuthContext = Depends(require_auth), db: Session = Depends(get_db_session)) -> User:
+    user = db.get(User, auth.user_id)
+    if user is None:  # pragma: no cover — require_auth já garantiu
+        raise _unauthorized()
+    return user

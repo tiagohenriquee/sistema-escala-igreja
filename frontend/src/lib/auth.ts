@@ -1,6 +1,7 @@
 const TOKEN_KEY = "escala_token";
 const MINISTRY_KEY = "escala_ministry";
 const MINISTRY_LABEL_KEY = "escala_ministry_label";
+const USER_NAME_KEY = "escala_user_name";
 
 export interface Session {
   ministry: string;
@@ -43,6 +44,15 @@ export function clearToken(): void {
   localStorage.removeItem(TOKEN_KEY);
   localStorage.removeItem(MINISTRY_KEY);
   localStorage.removeItem(MINISTRY_LABEL_KEY);
+  localStorage.removeItem(USER_NAME_KEY);
+}
+
+export function setUserName(name: string): void {
+  localStorage.setItem(USER_NAME_KEY, name);
+}
+
+export function getUserName(): string {
+  return localStorage.getItem(USER_NAME_KEY) ?? "";
 }
 
 export function isAuthenticated(): boolean {

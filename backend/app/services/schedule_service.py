@@ -147,7 +147,7 @@ class ScheduleService:
         )
         return self.db.scalars(stmt).first()
 
-    def generate_schedule(self, week_start_date: date) -> Schedule:
+    def generate_schedule(self, week_start_date: date, user_id: int | None = None) -> Schedule:
         if self.get_by_week(week_start_date) is not None:
             raise ValueError(f"Já existe uma escala para a semana de {week_start_date.isoformat()}")
 
@@ -155,6 +155,8 @@ class ScheduleService:
             ministry=self.ministry,
             week_start_date=week_start_date,
             status=ScheduleStatus.DRAFT,
+            created_by_id=user_id,
+            updated_by_id=user_id,
         )
         self.repo.create(schedule)
 
@@ -185,7 +187,9 @@ class ScheduleService:
         )
         return self.db.scalars(stmt).first() is not None
 
-    def update_schedule_items(self, schedule: Schedule, updates: list[ScheduleItem]) -> Schedule:
+    def update_schedule_items(
+        self, schedule: Schedule, updates: list[ScheduleItem], user_id: int | None = None
+    ) -> Schedule:
         """Sincroniza os itens da escala com o payload recebido.
 
         - Itens com ``id`` existente são atualizados.
@@ -196,6 +200,7 @@ class ScheduleService:
         não será usada naquela escala.
         """
         existing = {item.id: item for item in schedule.items}
+        schedule.updated_by_id = user_id
         keep_ids: set[int] = set()
         to_create: list[ScheduleItem] = []
 
@@ -275,13 +280,14 @@ class ScheduleService:
             ) from exc
         return schedule
 
-    def approve(self, schedule: Schedule) -> Schedule:
+    def approve(self, schedule: Schedule, user_id: int | None = None) -> Schedule:
         # Idempotent: approving an already-approved schedule must not duplicate history.
         if schedule.status != ScheduleStatus.DRAFT:
             return schedule
 
         schedule.status = ScheduleStatus.APPROVED
         schedule.approved_at = datetime.now(timezone.utc)
+        schedule.approved_by_id = user_id
         self.db.add(schedule)
 
         for item in schedule.items:

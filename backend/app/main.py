@@ -2,7 +2,7 @@ from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.deps import require_auth
-from app.api.routers import auth, availabilities, health, members, roles, schedules, slots
+from app.api.routers import auth, availabilities, health, members, roles, schedules, slots, users
 from app.core.config import get_settings
 from app.core.logging import configure_logging
 
@@ -49,3 +49,4 @@ app.include_router(roles.router, dependencies=protected)
 app.include_router(slots.router, dependencies=protected)
 app.include_router(availabilities.router, dependencies=protected)
 app.include_router(schedules.router, dependencies=protected)
+app.include_router(users.router, dependencies=protected)

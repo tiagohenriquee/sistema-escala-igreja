@@ -7,10 +7,27 @@ import type {
   ScheduleItemInput,
   ScheduleSummary,
   Slot,
+  SlotDeleteResult,
   SlotPayload,
+  User,
+  UserCreate,
+  UserUpdate,
   WhatsappPreview,
 } from "../types";
-import { clearToken, getToken, setMinistry, setToken } from "../lib/auth";
+import { clearToken, getToken, setMinistry, setToken, setUserName } from "../lib/auth";
+
+type TokenResponse = {
+  access_token: string;
+  ministry: string;
+  ministry_label: string;
+  name: string;
+};
+
+function storeSession(data: TokenResponse): void {
+  setToken(data.access_token);
+  setMinistry(data.ministry, data.ministry_label);
+  setUserName(data.name);
+}
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000";
 
@@ -85,15 +102,40 @@ export const api = {
       // 429 (muitas tentativas) e demais erros já vêm com mensagem em português.
       throw new Error(await readErrorMessage(response));
     }
-    const { access_token, ministry, ministry_label } = (await response.json()) as {
-      access_token: string;
-      ministry: string;
-      ministry_label: string;
-    };
-    setToken(access_token);
-    setMinistry(ministry, ministry_label);
-    return access_token;
+    const data = (await response.json()) as TokenResponse;
+    storeSession(data);
+    return data.access_token;
   },
+
+  /** Acorda a API (no Render free ela dorme quando ninguém usa). Nunca lança erro. */
+  warmUp: async (): Promise<boolean> => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/health`, { cache: "no-store" });
+      return response.ok;
+    } catch {
+      return false;
+    }
+  },
+
+  changePassword: async (currentPassword: string, newPassword: string) => {
+    const data = await request<TokenResponse>("/auth/change-password", {
+      method: "POST",
+      body: JSON.stringify({ current_password: currentPassword, new_password: newPassword }),
+    });
+    // O token antigo foi revogado — passa a usar o novo.
+    storeSession(data);
+  },
+  me: () =>
+    request<{ user_id: number; username: string; name: string; ministry: string; ministry_label: string; expires_at: number }>(
+      "/auth/me"
+    ),
+  logoutAll: () => request<void>("/auth/logout-all", { method: "POST" }),
+
+  listUsers: () => request<User[]>("/users"),
+  createUser: (payload: UserCreate) =>
+    request<User>("/users", { method: "POST", body: JSON.stringify(payload) }),
+  updateUser: (id: number, payload: UserUpdate) =>
+    request<User>(`/users/${id}`, { method: "PATCH", body: JSON.stringify(payload) }),
 
   listMembers: () => request<Member[]>("/members"),
   createMember: (payload: Partial<Member>) =>
@@ -140,7 +182,7 @@ export const api = {
       body: JSON.stringify(payload),
     }),
   deleteSlot: (id: number) =>
-    request<void>(`/slots/${id}`, { method: "DELETE" }),
+    request<SlotDeleteResult>(`/slots/${id}`, { method: "DELETE" }),
 
   listAvailabilities: () => request<Availability[]>("/availabilities"),
   upsertAvailabilities: (memberId: number, items: AvailabilityUpsert[]) =>

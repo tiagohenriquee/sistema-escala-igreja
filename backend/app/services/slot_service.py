@@ -6,7 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
 
 from app.core.ministries import DEFAULT_MINISTRY
-from app.models import Role, ServiceSlot, SlotRole
+from app.models import AssignmentHistory, Role, ScheduleItem, ServiceSlot, SlotRole
 from app.schemas.slot import SlotRoleInput
 
 
@@ -57,6 +57,8 @@ class SlotService:
                 select(Role.id).where(Role.id.in_(role_ids), Role.ministry == self.ministry)
             )
         )
+        if set(role_ids) - valid_ids:
+            raise ValueError("Função inválida para este ministério")
         for order, item in enumerate(roles):
             if item.role_id in valid_ids:
                 self.db.add(
@@ -115,7 +117,23 @@ class SlotService:
         self.db.flush()
         return slot
 
-    def delete_slot(self, slot: ServiceSlot) -> None:
-        # Cascades remove the slot's roles, availabilities, schedule items and history.
+    def delete_slot(self, slot: ServiceSlot) -> bool:
+        """Exclui o dia ou, se ele já foi usado, só desativa.
+
+        Excluir de verdade apagaria em cascata as vagas das escalas antigas e o
+        histórico de rodízio. Devolve True se excluiu, False se desativou.
+        """
+        used = self.db.scalars(
+            select(ScheduleItem.id).where(ScheduleItem.slot_id == slot.id).limit(1)
+        ).first() or self.db.scalars(
+            select(AssignmentHistory.id).where(AssignmentHistory.slot_id == slot.id).limit(1)
+        ).first()
+        if used:
+            slot.is_active = False
+            self.db.add(slot)
+            self.db.flush()
+            return False
         self.db.delete(slot)
+        self.db.flush()
+        return True
         self.db.flush()

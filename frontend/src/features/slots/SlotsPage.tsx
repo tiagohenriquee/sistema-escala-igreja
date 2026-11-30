@@ -84,6 +84,7 @@ export function SlotsPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formData, setFormData] = useState<SlotFormState>(EMPTY_FORM);
   const [slotToDelete, setSlotToDelete] = useState<Slot | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const loadData = () => {
     api.listSlots().then(setSlots).catch(() => setSlots([]));
@@ -175,8 +176,14 @@ export function SlotsPage() {
 
   const confirmDelete = async () => {
     if (!slotToDelete) return;
-    await api.deleteSlot(slotToDelete.id);
+    const label = slotToDelete.label;
+    const result = await api.deleteSlot(slotToDelete.id);
     setSlotToDelete(null);
+    setNotice(
+      result.deactivated
+        ? `"${label}" já foi usado em escalas, então foi desativado em vez de excluído — o histórico foi mantido.`
+        : `"${label}" foi excluído.`
+    );
     loadData();
   };
 
@@ -410,13 +417,30 @@ export function SlotsPage() {
         </div>
       )}
 
+      {notice && (
+        <div
+          role="status"
+          className="fixed bottom-4 right-4 z-50 flex max-w-sm items-start gap-3 rounded-lg border border-border bg-card px-4 py-3 text-sm shadow-lg duration-300 animate-in fade-in slide-in-from-bottom-2"
+        >
+          <span className="flex-1">{notice}</span>
+          <button
+            type="button"
+            onClick={() => setNotice(null)}
+            className="text-muted-foreground hover:text-foreground"
+            aria-label="Fechar aviso"
+          >
+            ×
+          </button>
+        </div>
+      )}
+
       <AlertDialog open={slotToDelete !== null} onOpenChange={(open) => !open && setSlotToDelete(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Excluir "{slotToDelete?.label}"?</AlertDialogTitle>
             <AlertDialogDescription>
-              Isso remove o dia e os registros de escala/disponibilidade ligados a ele. Esta ação não
-              pode ser desfeita. Se quiser apenas tirá-lo da geração, use "Desativar".
+              Se o dia já apareceu em alguma escala, ele será apenas desativado para preservar o
+              histórico. Caso contrário, será excluído definitivamente.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

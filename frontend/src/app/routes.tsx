@@ -10,6 +10,7 @@ import { WhatsappPreviewPage } from "../features/schedules/WhatsappPreviewPage";
 import { HistoryPage } from "../features/history/HistoryPage";
 import { SlotsPage } from "../features/slots/SlotsPage";
 import { LoginPage } from "../features/auth/LoginPage";
+import { UsersPage } from "../features/users/UsersPage";
 import { ProtectedRoute } from "../components/protected-route";
 
 const guarded = (element: ReactNode) => <ProtectedRoute>{element}</ProtectedRoute>;
@@ -25,6 +26,7 @@ export const router = createBrowserRouter([
   { path: "/escala/editar", element: guarded(<EditSchedulePage />) },
   { path: "/whatsapp", element: guarded(<WhatsappPreviewPage />) },
   { path: "/historico", element: guarded(<HistoryPage />) },
+  { path: "/usuarios", element: guarded(<UsersPage />) },
   { path: "/gerar-escala", element: <Navigate to="/escala/gerar" replace /> },
   { path: "/editar-escala", element: <Navigate to="/escala/editar" replace /> },
   { path: "/mensagem", element: <Navigate to="/whatsapp" replace /> },

@@ -27,3 +27,9 @@ export interface SlotPayload {
   is_active: boolean;
   roles: SlotRoleInput[];
 }
+
+export type SlotDeleteResult = {
+  deleted: boolean;
+  // true quando o dia já tinha sido usado em escalas e foi só desativado.
+  deactivated: boolean;
+};

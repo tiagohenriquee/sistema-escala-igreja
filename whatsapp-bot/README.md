@@ -52,8 +52,10 @@ curl -X POST http://localhost:8100/send -H "Content-Type: application/json" -d "
 | Var | Descrição |
 |-----|-----------|
 | `API_BASE_URL` | URL do backend da escala |
-| `ADMIN_USERNAME` / `ADMIN_PASSWORD` | credenciais do responsável pela **mídia** na API |
-| `LOUVOR_USERNAME` / `LOUVOR_PASSWORD` | credenciais do responsável pelo **louvor** na API |
+| `ADMIN_USERNAME` / `ADMIN_PASSWORD` | um usuário da **mídia** na API |
+| `LOUVOR_USERNAME` / `LOUVOR_PASSWORD` | um usuário do **louvor** na API |
+
+> **Recomendado:** crie no painel (**Usuários**) um usuário só para o bot em cada equipe, por exemplo `bot.midia`. Assim, quando um responsável trocar a própria senha, o bot continua funcionando.
 | `AUTH_DIR` | pasta da sessão do WhatsApp (volume persistente em produção) |
 | `PORT` | porta HTTP do bot (padrão 8100) |
 | `INTERNAL_TOKEN` | se definido, exige header `x-internal-token` em `/groups` e `/send` |

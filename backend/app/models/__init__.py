@@ -8,6 +8,7 @@ from app.models.member_constraints import MemberConstraints
 from app.models.schedule import Schedule, ScheduleStatus
 from app.models.schedule_item import ScheduleItem
 from app.models.assignment_history import AssignmentHistory
+from app.models.user import User
 
 __all__ = [
     "Member",
@@ -21,4 +22,5 @@ __all__ = [
     "ScheduleStatus",
     "ScheduleItem",
     "AssignmentHistory",
+    "User",
 ]

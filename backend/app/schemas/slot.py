@@ -43,3 +43,9 @@ class SlotOut(SlotBase):
     id: int
     code: str
     roles: list[SlotRoleRef] = []
+
+
+class SlotDeleteOut(BaseModel):
+    deleted: bool
+    # True quando o dia já tinha sido usado em escalas e foi só desativado.
+    deactivated: bool

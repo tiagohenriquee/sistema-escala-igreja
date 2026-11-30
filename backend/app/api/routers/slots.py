@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import current_ministry, get_db_session
 from app.models import ServiceSlot
-from app.schemas.slot import SlotCreate, SlotOut, SlotRoleRef, SlotUpdate
+from app.schemas.slot import SlotCreate, SlotDeleteOut, SlotOut, SlotRoleRef, SlotUpdate
 from app.services.slot_service import SlotService
 
 router = APIRouter(prefix="/slots", tags=["slots"])
@@ -42,13 +42,16 @@ def create_slot(
     ministry: str = Depends(current_ministry),
 ):
     service = SlotService(db, ministry)
-    slot = service.create_slot(
-        label=payload.label,
-        day_of_week=payload.day_of_week,
-        order=payload.order,
-        is_active=payload.is_active,
-        roles=payload.roles,
-    )
+    try:
+        slot = service.create_slot(
+            label=payload.label,
+            day_of_week=payload.day_of_week,
+            order=payload.order,
+            is_active=payload.is_active,
+            roles=payload.roles,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     db.commit()
     slot = service.get(slot.id)
     return build_slot_out(slot)
@@ -65,29 +68,33 @@ def update_slot(
     slot = service.get(slot_id)
     if not slot:
         raise HTTPException(status_code=404, detail="Dia não encontrado")
-    service.update_slot(
-        slot,
-        label=payload.label,
-        day_of_week=payload.day_of_week,
-        order=payload.order,
-        is_active=payload.is_active,
-        roles=payload.roles,
-    )
+    try:
+        service.update_slot(
+            slot,
+            label=payload.label,
+            day_of_week=payload.day_of_week,
+            order=payload.order,
+            is_active=payload.is_active,
+            roles=payload.roles,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     db.commit()
     slot = service.get(slot_id)
     return build_slot_out(slot)
 
 
-@router.delete("/{slot_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete("/{slot_id}", response_model=SlotDeleteOut)
 def delete_slot(
     slot_id: int,
     db: Session = Depends(get_db_session),
     ministry: str = Depends(current_ministry),
 ):
+    """Exclui o dia; se ele já aparece em escalas/histórico, apenas desativa."""
     service = SlotService(db, ministry)
     slot = service.get(slot_id)
     if not slot:
         raise HTTPException(status_code=404, detail="Dia não encontrado")
-    service.delete_slot(slot)
+    deleted = service.delete_slot(slot)
     db.commit()
-    return None
+    return SlotDeleteOut(deleted=deleted, deactivated=not deleted)

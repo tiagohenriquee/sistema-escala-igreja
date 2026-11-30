@@ -1,9 +1,17 @@
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
-from app.core.ministries import LOUVOR, MIDIA
+import logging
+
+from app.core.config import get_settings
+from app.core.ministries import LOUVOR, MIDIA, get_ministry
+from app.core.security import hash_password, normalize_username, password_problem
 from app.db.session import SessionLocal
-from app.models import Role, ServiceSlot, SlotRole
+from app.models import Role, ServiceSlot, SlotRole, User
+
+logger = logging.getLogger(__name__)
+
+_DEFAULT_PASSWORDS = {"change-me", "change-me-in-production", ""}
 
 # Dias da semana atendidos — os mesmos para os dois ministérios.
 # (código, rótulo, dia da semana [0=segunda], ordem)
@@ -47,6 +55,16 @@ MINISTRY_SEED = {
 
 
 def _seed_ministry(db: Session, ministry: str, data: dict) -> None:
+    # Só popula ministério vazio. Antes rodava a cada boot e recriava dias
+    # excluídos e funções que o responsável tinha tirado de um dia.
+    has_data = db.scalars(
+        select(Role.id).where(Role.ministry == ministry).limit(1)
+    ).first() or db.scalars(
+        select(ServiceSlot.id).where(ServiceSlot.ministry == ministry).limit(1)
+    ).first()
+    if has_data:
+        return
+
     roles: dict[str, Role] = {}
     for name in data["roles"]:
         role = db.scalars(
@@ -93,7 +111,49 @@ def seed(db: Session) -> None:
     for ministry, data in MINISTRY_SEED.items():
         _seed_ministry(db, ministry, data)
 
+    bootstrap_users(db)
     db.commit()
+
+
+def bootstrap_users(db: Session) -> None:
+    """Cria o primeiro usuário de cada ministério a partir do ambiente.
+
+    Só age em ministério que ainda não tem nenhum usuário — depois disso as
+    variáveis ADMIN_*/LOUVOR_* são ignoradas e tudo é gerido pelo painel.
+    """
+    settings = get_settings()
+    accounts = (
+        (MIDIA, settings.admin_username, settings.admin_password),
+        (LOUVOR, settings.louvor_username, settings.louvor_password),
+    )
+    for ministry, raw_username, password in accounts:
+        if db.scalars(select(User.id).where(User.ministry == ministry)).first() is not None:
+            continue
+        username = normalize_username(raw_username)
+        if not username:
+            raise RuntimeError(f"Usuário inicial vazio para o ministério {ministry}")
+        if db.scalars(select(User.id).where(User.username == username)).first() is not None:
+            raise RuntimeError(
+                f"O usuário inicial '{username}' de {ministry} já existe em outro ministério"
+            )
+        if settings.is_production and password in _DEFAULT_PASSWORDS:
+            raise RuntimeError(
+                f"Defina uma senha real para o primeiro usuário de {ministry} "
+                "(ADMIN_PASSWORD / LOUVOR_PASSWORD) antes de subir em produção"
+            )
+        problem = password_problem(password)
+        if problem:
+            logger.warning("Senha inicial fraca para %s: %s — troque pelo painel", ministry, problem)
+        db.add(
+            User(
+                ministry=ministry,
+                username=username,
+                name=f"Responsável {get_ministry(ministry).label}",
+                password_hash=hash_password(password),
+            )
+        )
+        logger.info("Usuário inicial '%s' criado para %s", username, ministry)
+        db.flush()
 
 
 def _resync_sequences(db: Session) -> None:

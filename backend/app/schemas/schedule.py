@@ -29,6 +29,9 @@ class ScheduleBase(BaseModel):
     generated_at: datetime
     approved_at: datetime | None = None
     sent_at: datetime | None = None
+    created_by_name: str | None = None
+    updated_by_name: str | None = None
+    approved_by_name: str | None = None
 
 
 class ScheduleSummaryOut(ScheduleBase):

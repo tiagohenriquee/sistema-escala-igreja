@@ -17,3 +17,6 @@ class AvailabilityService:
 
     def upsert(self, member_id: int, slot_id: int, is_available: bool) -> Availability:
         return self.repo.upsert(member_id, slot_id, is_available)
+
+    def upsert_many(self, member_id: int, values: dict[int, bool]) -> None:
+        self.repo.upsert_many(member_id, values)

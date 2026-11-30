@@ -24,7 +24,8 @@ class Settings(BaseSettings):
 
     cors_origins: list[str] = ["http://localhost:5173"]
 
-    # Auth — uma conta por ministério (o responsável de cada equipe)
+    # Primeiro usuário de cada ministério, criado pelo seed se o ministério ainda
+    # não tiver nenhum. Depois disso, senhas e novos usuários são geridos no painel.
     admin_username: str = "admin"
     admin_password: str = "change-me"
     louvor_username: str = "louvor"
@@ -48,22 +49,14 @@ class Settings(BaseSettings):
 
         Erros impedem o boot em produção; avisos só vão para o log.
         """
+        # As senhas ADMIN_*/LOUVOR_* só servem para criar o primeiro usuário de
+        # cada ministério — quem valida é o seed (app.db.seed.bootstrap_users).
         errors: list[str] = []
         warnings: list[str] = []
         if self.jwt_secret in _INSECURE_DEFAULTS:
             errors.append("JWT_SECRET está no valor padrão")
         elif len(self.jwt_secret) < 32:
             warnings.append("JWT_SECRET tem menos de 32 caracteres")
-        for name, password in (
-            ("ADMIN_PASSWORD", self.admin_password),
-            ("LOUVOR_PASSWORD", self.louvor_password),
-        ):
-            if password in _INSECURE_DEFAULTS:
-                errors.append(f"{name} está no valor padrão ou vazia")
-            elif len(password) < 8:
-                warnings.append(f"{name} tem menos de 8 caracteres")
-        if self.admin_username.strip().casefold() == self.louvor_username.strip().casefold():
-            errors.append("ADMIN_USERNAME e LOUVOR_USERNAME não podem ser iguais")
         if self.jwt_algorithm not in {"HS256", "HS384", "HS512"}:
             errors.append("JWT_ALGORITHM deve ser HS256, HS384 ou HS512")
         return errors, warnings

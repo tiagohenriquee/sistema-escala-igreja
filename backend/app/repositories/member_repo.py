@@ -51,14 +51,17 @@ class MemberRepository(BaseRepository):
         return member
 
     def replace_roles(self, member: Member, role_ids: list[int]) -> None:
-        self.db.query(MemberRole).filter(MemberRole.member_id == member.id).delete()
-        # Só funções do próprio ministério podem ser atribuídas.
+        # Só funções do próprio ministério podem ser atribuídas — valida antes de
+        # apagar qualquer coisa, para não deixar o integrante sem funções.
+        wanted = list(dict.fromkeys(role_ids))
         valid_ids = set(
             self.db.scalars(
-                select(Role.id).where(Role.id.in_(role_ids), Role.ministry == self.ministry)
+                select(Role.id).where(Role.id.in_(wanted), Role.ministry == self.ministry)
             )
         )
-        for role_id in role_ids:
-            if role_id in valid_ids:
-                self.db.add(MemberRole(member_id=member.id, role_id=role_id))
+        if set(wanted) - valid_ids:
+            raise ValueError("Função inválida para este ministério")
+        self.db.query(MemberRole).filter(MemberRole.member_id == member.id).delete()
+        for role_id in wanted:
+            self.db.add(MemberRole(member_id=member.id, role_id=role_id))
         self.db.flush()

@@ -37,7 +37,7 @@ def upsert_availabilities(
         raise HTTPException(status_code=400, detail="Dia inválido para este ministério")
 
     service = AvailabilityService(db, ministry)
-    for item in payload.items:
-        service.upsert(member_id, item.slot_id, item.is_available)
+    # Se o mesmo dia vier repetido, vale o último.
+    service.upsert_many(member_id, {item.slot_id: item.is_available for item in payload.items})
     db.commit()
     return None

@@ -13,11 +13,12 @@ import {
   Menu,
   X,
   LogOut,
+  UserCog,
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { clearToken, getMinistry } from "@/lib/auth";
+import { clearToken, getMinistry, getUserName } from "@/lib/auth";
 
 const navigation = [
   { name: "Dashboard", href: "/", icon: LayoutDashboard },
@@ -29,6 +30,7 @@ const navigation = [
   { name: "Editar Escala", href: "/escala/editar", icon: Edit3 },
   { name: "Histórico", href: "/historico", icon: History },
   { name: "WhatsApp", href: "/whatsapp", icon: MessageCircle },
+  { name: "Usuários", href: "/usuarios", icon: UserCog },
 ];
 
 export function Sidebar() {
@@ -36,6 +38,7 @@ export function Sidebar() {
   const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(false);
   const { ministryLabel } = getMinistry();
+  const userName = getUserName();
 
   function handleLogout() {
     clearToken();
@@ -113,7 +116,9 @@ export function Sidebar() {
               Sair
             </Button>
             <div className="rounded-lg bg-sidebar-accent/50 px-4 py-3">
-              <p className="text-xs font-medium text-muted-foreground">Versão 1.0</p>
+              <p className="truncate text-xs font-medium text-sidebar-foreground">
+                {userName || "Versão 1.0"}
+              </p>
               <p className="text-xs text-muted-foreground/70">Equipe de {ministryLabel}</p>
             </div>
           </div>

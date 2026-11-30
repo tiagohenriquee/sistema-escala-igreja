@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-from app.api.deps import current_ministry, get_db_session
+from app.api.deps import AuthContext, current_ministry, get_db_session, require_auth
 from app.models import ScheduleItem
 from app.schemas.schedule import (
     ScheduleGenerateRequest,
@@ -20,10 +20,11 @@ def generate_schedule(
     payload: ScheduleGenerateRequest,
     db: Session = Depends(get_db_session),
     ministry: str = Depends(current_ministry),
+    auth: AuthContext = Depends(require_auth),
 ):
     service = ScheduleService(db, ministry)
     try:
-        schedule = service.generate_schedule(payload.week_start_date)
+        schedule = service.generate_schedule(payload.week_start_date, user_id=auth.user_id)
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
     db.commit()
@@ -60,6 +61,7 @@ def update_schedule(
     payload: ScheduleUpdateRequest,
     db: Session = Depends(get_db_session),
     ministry: str = Depends(current_ministry),
+    auth: AuthContext = Depends(require_auth),
 ):
     service = ScheduleService(db, ministry)
     schedule = service.get_schedule(schedule_id)
@@ -77,7 +79,7 @@ def update_schedule(
         for item in payload.items
     ]
     try:
-        service.update_schedule_items(schedule, updates)
+        service.update_schedule_items(schedule, updates, user_id=auth.user_id)
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
     db.commit()
@@ -90,12 +92,13 @@ def approve_schedule(
     schedule_id: int,
     db: Session = Depends(get_db_session),
     ministry: str = Depends(current_ministry),
+    auth: AuthContext = Depends(require_auth),
 ):
     service = ScheduleService(db, ministry)
     schedule = service.get_schedule(schedule_id)
     if not schedule:
         raise HTTPException(status_code=404, detail="Escala não encontrada")
-    service.approve(schedule)
+    service.approve(schedule, user_id=auth.user_id)
     db.commit()
     schedule = service.get_schedule(schedule.id)
     return schedule

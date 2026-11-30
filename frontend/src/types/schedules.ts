@@ -20,6 +20,10 @@ export type Schedule = {
   generated_at: string;
   approved_at?: string | null;
   sent_at?: string | null;
+  // Quem gerou, editou por último e aprovou (vazio em escalas antigas).
+  created_by_name?: string | null;
+  updated_by_name?: string | null;
+  approved_by_name?: string | null;
   items: ScheduleItem[];
 };
 

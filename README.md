@@ -18,7 +18,17 @@ Integrantes, funções, dias, disponibilidades e escalas de uma equipe nunca apa
 
 ## Configuração
 
-Copie `backend/.env.example` para `backend/.env` e **altere as senhas das duas contas (`ADMIN_PASSWORD`, `LOUVOR_PASSWORD`) e o `JWT_SECRET`** antes de subir em produção. A API exige login (JWT) em todos os endpoints de dados, e o token carrega a equipe que define o escopo dos dados.
+Copie `backend/.env.example` para `backend/.env` e **defina `ADMIN_PASSWORD`, `LOUVOR_PASSWORD` e o `JWT_SECRET`** antes de subir em produção. A API exige login (JWT) em todos os endpoints de dados, e o token carrega a equipe que define o escopo dos dados.
+
+### Usuários
+
+Cada responsável tem o seu próprio login (tabela `users`, senha guardada só em hash scrypt).
+
+- **Primeiro acesso:** na primeira subida, o seed cria um usuário por equipe com `ADMIN_USERNAME`/`ADMIN_PASSWORD` (mídia) e `LOUVOR_USERNAME`/`LOUVOR_PASSWORD` (louvor).
+- **Depois disso essas variáveis são ignoradas.** Novos usuários, troca de senha, redefinição e desativação são feitos no painel, em **Usuários**. Mudar a senha no Render não altera mais o login.
+- Trocar a senha, desativar alguém ou usar "Sair de todos os dispositivos" encerra as sessões abertas daquele usuário.
+- O histórico mostra quem gerou, editou e aprovou cada escala.
+- Depois de 5 senhas erradas seguidas, o login daquele usuário fica bloqueado por 15 minutos.
 
 ## Quickstart (Docker)
 ```bash

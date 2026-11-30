@@ -99,7 +99,10 @@ def replace_member_roles(
     member = service.get_member(member_id)
     if not member:
         raise HTTPException(status_code=404, detail="Integrante não encontrado")
-    service.replace_roles(member, role_ids)
+    try:
+        service.replace_roles(member, role_ids)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     db.commit()
     return None
 
