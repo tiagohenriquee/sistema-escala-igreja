@@ -50,7 +50,7 @@ def get_schedule(
     service = ScheduleService(db, ministry)
     schedule = service.get_schedule(schedule_id)
     if not schedule:
-        raise HTTPException(status_code=404, detail="Schedule not found")
+        raise HTTPException(status_code=404, detail="Escala não encontrada")
     return schedule
 
 
@@ -64,7 +64,7 @@ def update_schedule(
     service = ScheduleService(db, ministry)
     schedule = service.get_schedule(schedule_id)
     if not schedule:
-        raise HTTPException(status_code=404, detail="Schedule not found")
+        raise HTTPException(status_code=404, detail="Escala não encontrada")
 
     updates = [
         ScheduleItem(
@@ -94,7 +94,7 @@ def approve_schedule(
     service = ScheduleService(db, ministry)
     schedule = service.get_schedule(schedule_id)
     if not schedule:
-        raise HTTPException(status_code=404, detail="Schedule not found")
+        raise HTTPException(status_code=404, detail="Escala não encontrada")
     service.approve(schedule)
     db.commit()
     schedule = service.get_schedule(schedule.id)
@@ -110,6 +110,6 @@ def whatsapp_preview(
     service = ScheduleService(db, ministry)
     schedule = service.get_schedule(schedule_id)
     if not schedule:
-        raise HTTPException(status_code=404, detail="Schedule not found")
+        raise HTTPException(status_code=404, detail="Escala não encontrada")
     message = service.build_whatsapp_preview(schedule)
     return WhatsappPreview(schedule_id=schedule.id, message=message)

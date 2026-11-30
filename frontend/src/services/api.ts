@@ -27,15 +27,26 @@ async function readErrorMessage(response: Response): Promise<string> {
   return body;
 }
 
+/** fetch com mensagem amigável quando o servidor não responde (ex.: API acordando). */
+async function send(url: string, init: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, init);
+  } catch {
+    throw new Error(
+      "Não foi possível conectar ao servidor. Verifique sua internet e tente novamente em instantes."
+    );
+  }
+}
+
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const token = getToken();
-  const response = await fetch(`${API_BASE_URL}${path}`, {
+  const response = await send(`${API_BASE_URL}${path}`, {
+    ...options,
     headers: {
       "Content-Type": "application/json",
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(options?.headers ?? {}),
     },
-    ...options,
   });
 
   if (response.status === 401) {
@@ -59,16 +70,20 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
 
 export const api = {
   login: async (username: string, password: string) => {
-    const response = await fetch(`${API_BASE_URL}/auth/login`, {
+    const response = await send(`${API_BASE_URL}/auth/login`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username, password }),
+      body: JSON.stringify({ username: username.trim(), password }),
     });
     if (response.status === 401) {
-      throw new Error("Credenciais inválidas");
+      throw new Error("Usuário ou senha incorretos");
+    }
+    if (response.status === 422) {
+      throw new Error("Preencha usuário e senha");
     }
     if (!response.ok) {
-      throw new Error("Erro ao comunicar com a API");
+      // 429 (muitas tentativas) e demais erros já vêm com mensagem em português.
+      throw new Error(await readErrorMessage(response));
     }
     const { access_token, ministry, ministry_label } = (await response.json()) as {
       access_token: string;

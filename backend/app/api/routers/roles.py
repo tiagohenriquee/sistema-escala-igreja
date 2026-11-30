@@ -42,7 +42,7 @@ def update_role(
     service = RoleService(db, ministry)
     role = service.get_role(role_id)
     if not role:
-        raise HTTPException(status_code=404, detail="Role not found")
+        raise HTTPException(status_code=404, detail="Função não encontrada")
     for key, value in payload.model_dump(exclude_unset=True).items():
         setattr(role, key, value)
     service.update_role(role)

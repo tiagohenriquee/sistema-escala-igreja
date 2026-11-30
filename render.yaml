@@ -9,6 +9,9 @@ services:
     plan: free
     autoDeploy: true
     envVars:
+      # Em produção a API não sobe se as senhas/JWT_SECRET estiverem no padrão
+      - key: ENVIRONMENT
+        value: production
       # Cole a connection string do Neon (use o prefixo postgresql+psycopg://)
       - key: DATABASE_URL
         sync: false

@@ -31,7 +31,7 @@ def create_member(
     db.commit()
     member = service.get_member_with_roles(member.id)
     if not member:
-        raise HTTPException(status_code=404, detail="Member not found")
+        raise HTTPException(status_code=404, detail="Integrante não encontrado")
     return build_member_with_roles(member)
 
 
@@ -44,7 +44,7 @@ def get_member(
     service = MemberService(db, ministry)
     member = service.get_member_with_roles(member_id)
     if not member:
-        raise HTTPException(status_code=404, detail="Member not found")
+        raise HTTPException(status_code=404, detail="Integrante não encontrado")
     return build_member_with_roles(member)
 
 
@@ -58,14 +58,14 @@ def update_member(
     service = MemberService(db, ministry)
     member = service.get_member(member_id)
     if not member:
-        raise HTTPException(status_code=404, detail="Member not found")
+        raise HTTPException(status_code=404, detail="Integrante não encontrado")
     for key, value in payload.model_dump(exclude_unset=True).items():
         setattr(member, key, value)
     service.update_member(member)
     db.commit()
     member = service.get_member_with_roles(member_id)
     if not member:
-        raise HTTPException(status_code=404, detail="Member not found")
+        raise HTTPException(status_code=404, detail="Integrante não encontrado")
     return build_member_with_roles(member)
 
 
@@ -79,12 +79,12 @@ def set_member_active(
     service = MemberService(db, ministry)
     member = service.get_member(member_id)
     if not member:
-        raise HTTPException(status_code=404, detail="Member not found")
+        raise HTTPException(status_code=404, detail="Integrante não encontrado")
     service.set_active(member, is_active)
     db.commit()
     member = service.get_member_with_roles(member_id)
     if not member:
-        raise HTTPException(status_code=404, detail="Member not found")
+        raise HTTPException(status_code=404, detail="Integrante não encontrado")
     return build_member_with_roles(member)
 
 
@@ -98,7 +98,7 @@ def replace_member_roles(
     service = MemberService(db, ministry)
     member = service.get_member(member_id)
     if not member:
-        raise HTTPException(status_code=404, detail="Member not found")
+        raise HTTPException(status_code=404, detail="Integrante não encontrado")
     service.replace_roles(member, role_ids)
     db.commit()
     return None

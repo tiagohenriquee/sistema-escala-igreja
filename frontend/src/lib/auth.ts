@@ -7,8 +7,32 @@ export interface Session {
   ministryLabel: string;
 }
 
+/** Lê o "exp" (segundos) do JWT sem validar assinatura — só para saber se já venceu. */
+function tokenExpiry(token: string): number | null {
+  try {
+    const payload = token.split(".")[1];
+    if (!payload) return null;
+    const json = atob(payload.replace(/-/g, "+").replace(/_/g, "/"));
+    const { exp } = JSON.parse(json) as { exp?: unknown };
+    return typeof exp === "number" ? exp : null;
+  } catch {
+    return null;
+  }
+}
+
+function isExpired(token: string): boolean {
+  const exp = tokenExpiry(token);
+  // Token sem exp legível é tratado como inválido.
+  return exp === null || exp * 1000 <= Date.now();
+}
+
 export function getToken(): string | null {
-  return localStorage.getItem(TOKEN_KEY);
+  const token = localStorage.getItem(TOKEN_KEY);
+  if (token && isExpired(token)) {
+    clearToken();
+    return null;
+  }
+  return token;
 }
 
 export function setToken(token: string): void {

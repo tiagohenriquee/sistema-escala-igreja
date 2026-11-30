@@ -21,6 +21,7 @@ from app.models import (
     AssignmentHistory,
     Member,
     MemberRole,
+    Role,
     Schedule,
     ScheduleItem,
     ScheduleStatus,
@@ -201,6 +202,26 @@ class ScheduleService:
         # (dia, função, integrante) já usados no payload — a mesma pessoa não pode
         # ocupar duas vagas da mesma função no mesmo dia.
         seen: set[tuple[int, int, int]] = set()
+
+        # Dias e funções precisam ser do próprio ministério.
+        slot_ids = {u.slot_id for u in updates}
+        role_ids = {u.role_id for u in updates}
+        valid_slots = set(
+            self.db.scalars(
+                select(ServiceSlot.id).where(
+                    ServiceSlot.id.in_(slot_ids), ServiceSlot.ministry == self.ministry
+                )
+            )
+        )
+        valid_roles = set(
+            self.db.scalars(
+                select(Role.id).where(Role.id.in_(role_ids), Role.ministry == self.ministry)
+            )
+        )
+        if slot_ids - valid_slots:
+            raise ValueError("Dia inválido para este ministério")
+        if role_ids - valid_roles:
+            raise ValueError("Função inválida para este ministério")
 
         for update in updates:
             # Um integrante só pode ser escalado para uma função que ele possui.

@@ -1,5 +1,5 @@
 import { FormEvent, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Navigate, useNavigate } from "react-router-dom";
 import {
   CalendarCheck,
   CalendarDays,
@@ -12,6 +12,7 @@ import {
   Users,
 } from "lucide-react";
 
+import { isAuthenticated } from "@/lib/auth";
 import { api } from "@/services/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,6 +29,13 @@ const TEAMS = "Mídia · Louvor";
 
 export function LoginPage() {
   const navigate = useNavigate();
+  if (isAuthenticated()) {
+    return <Navigate to="/" replace />;
+  }
+  return <LoginForm navigate={navigate} />;
+}
+
+function LoginForm({ navigate }: { navigate: ReturnType<typeof useNavigate> }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -36,6 +44,7 @@ export function LoginPage() {
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
+    if (loading) return;
     setError(null);
     setLoading(true);
     try {
@@ -132,7 +141,12 @@ export function LoginPage() {
                     value={username}
                     onChange={(e) => setUsername(e.target.value)}
                     autoComplete="username"
-                    placeholder="admin"
+                    autoCapitalize="none"
+                    autoCorrect="off"
+                    spellCheck={false}
+                    autoFocus
+                    maxLength={128}
+                    placeholder="Seu usuário"
                     className="pl-9"
                     required
                   />
@@ -148,6 +162,7 @@ export function LoginPage() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     autoComplete="current-password"
+                    maxLength={256}
                     placeholder="••••••••"
                     className="px-9"
                     required
@@ -164,7 +179,9 @@ export function LoginPage() {
               </div>
 
               {error && (
-                <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive duration-300 animate-in fade-in slide-in-from-top-1">
+                <div
+                  role="alert"
+                  className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive duration-300 animate-in fade-in slide-in-from-top-1">
                   {error}
                 </div>
               )}

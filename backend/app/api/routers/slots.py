@@ -64,7 +64,7 @@ def update_slot(
     service = SlotService(db, ministry)
     slot = service.get(slot_id)
     if not slot:
-        raise HTTPException(status_code=404, detail="Slot not found")
+        raise HTTPException(status_code=404, detail="Dia não encontrado")
     service.update_slot(
         slot,
         label=payload.label,
@@ -87,7 +87,7 @@ def delete_slot(
     service = SlotService(db, ministry)
     slot = service.get(slot_id)
     if not slot:
-        raise HTTPException(status_code=404, detail="Slot not found")
+        raise HTTPException(status_code=404, detail="Dia não encontrado")
     service.delete_slot(slot)
     db.commit()
     return None
