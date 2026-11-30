@@ -1,0 +1,19 @@
+# Roda o agendador ao lado da Evolution API da sua máquina.
+#   docker compose up -d --build      (sobe e deixa rodando, reinicia junto com o Docker)
+#   docker compose logs -f            (acompanha os envios)
+services:
+  whatsapp-sender:
+    build: .
+    container_name: escala-whatsapp-sender
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      # A Evolution roda no host (porta 8085); de dentro do container o host é host.docker.internal.
+      EVOLUTION_URL: ${EVOLUTION_URL_DOCKER:-http://host.docker.internal:8085}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - sender_data:/app/data
+
+volumes:
+  sender_data:

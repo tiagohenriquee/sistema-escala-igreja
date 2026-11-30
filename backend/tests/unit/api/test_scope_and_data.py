@@ -165,3 +165,24 @@ def test_health_ready_checks_database(client):
     res = client.get("/health/ready")
     assert res.status_code == 200
     assert res.json()["database"] == "ok"
+
+
+# --- Envio ao grupo -----------------------------------------------------------
+
+
+def test_mark_sent_requires_approved_and_is_idempotent(client, seeded, db):
+    schedule = _schedule(db, MIDIA)
+    headers = auth_headers(client)
+    assert client.post(f"/schedules/{schedule.id}/mark-sent", headers=headers).status_code == 409
+
+    client.post(f"/schedules/{schedule.id}/approve", headers=headers)
+    first = client.post(f"/schedules/{schedule.id}/mark-sent", headers=headers).json()
+    assert first["status"] == "sent" and first["sent_at"]
+    again = client.post(f"/schedules/{schedule.id}/mark-sent", headers=headers).json()
+    assert again["sent_at"] == first["sent_at"]
+
+
+def test_mark_sent_other_ministry_is_404(client, seeded, db):
+    schedule = _schedule(db, MIDIA)
+    res = client.post(f"/schedules/{schedule.id}/mark-sent", headers=auth_headers(client, LOUVOR_USER))
+    assert res.status_code == 404

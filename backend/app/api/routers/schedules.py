@@ -104,6 +104,25 @@ def approve_schedule(
     return schedule
 
 
+@router.post("/{schedule_id}/mark-sent", response_model=ScheduleOut)
+def mark_schedule_sent(
+    schedule_id: int,
+    db: Session = Depends(get_db_session),
+    ministry: str = Depends(current_ministry),
+):
+    """Chamado pelo whatsapp-sender depois de postar a escala no grupo."""
+    service = ScheduleService(db, ministry)
+    schedule = service.get_schedule(schedule_id)
+    if not schedule:
+        raise HTTPException(status_code=404, detail="Escala não encontrada")
+    try:
+        service.mark_sent(schedule)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=str(exc)) from exc
+    db.commit()
+    return service.get_schedule(schedule.id)
+
+
 @router.get("/{schedule_id}/whatsapp-preview", response_model=WhatsappPreview)
 def whatsapp_preview(
     schedule_id: int,

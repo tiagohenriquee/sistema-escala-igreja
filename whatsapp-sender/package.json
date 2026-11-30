@@ -1,0 +1,20 @@
+{
+  "name": "whatsapp-sender",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Envia a escala aprovada de cada equipe para o grupo do WhatsApp, em dia e hora fixos, via Evolution API.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "groups": "node src/cli-groups.js",
+    "send": "node src/cli-send.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "node-cron": "^3.0.3"
+  }
+}

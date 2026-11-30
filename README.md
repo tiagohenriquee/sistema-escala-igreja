@@ -70,3 +70,7 @@ npm install
 # Configure .env (use frontend/.env.example)
 npm run dev
 ```
+
+## Envio automático para o WhatsApp
+
+A pasta [`whatsapp-sender/`](whatsapp-sender/README.md) envia a escala aprovada de cada equipe para o grupo do WhatsApp em dia e hora fixos (padrão: sextas às 18h), usando a **Evolution API**. Depois do envio, a escala fica marcada como **Enviada** no painel (rota `POST /schedules/{id}/mark-sent`). Ele roda em Docker na mesma máquina da Evolution, e essa máquina precisa estar ligada no horário do envio.

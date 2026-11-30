@@ -308,6 +308,22 @@ class ScheduleService:
         self.db.flush()
         return schedule
 
+    def mark_sent(self, schedule: Schedule) -> Schedule:
+        """Marca a escala como enviada ao grupo. Idempotente.
+
+        Só escalas aprovadas podem ser enviadas; reenviar uma já enviada mantém
+        a data do primeiro envio.
+        """
+        if schedule.status == ScheduleStatus.SENT:
+            return schedule
+        if schedule.status != ScheduleStatus.APPROVED:
+            raise ValueError("Só é possível enviar uma escala aprovada")
+        schedule.status = ScheduleStatus.SENT
+        schedule.sent_at = datetime.now(timezone.utc)
+        self.db.add(schedule)
+        self.db.flush()
+        return schedule
+
     def build_whatsapp_preview(self, schedule: Schedule) -> str:
         items: list[WhatsappItem] = []
         for item in schedule.items:
