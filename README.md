@@ -30,6 +30,14 @@ Cada responsável tem o seu próprio login (tabela `users`, senha guardada só e
 - O histórico mostra quem gerou, editou e aprovou cada escala.
 - Depois de 5 senhas erradas seguidas, o login daquele usuário fica bloqueado por 15 minutos.
 
+### Link de disponibilidade (para os integrantes)
+
+Em **Integrantes → ⋯ → Link de disponibilidade**, gere um link pessoal e envie pelo botão **Enviar pelo WhatsApp**. O integrante abre no celular, marca os dias em que pode servir e salva, sem login. O resultado aparece na tela **Disponibilidade** e vale para a geração da escala.
+
+- O link é aleatório e só mostra o nome da pessoa e os dias da equipe. Mesmo assim, quem tiver o link consegue alterar a disponibilidade dela, então envie só para a própria pessoa.
+- **Gerar novo link** invalida o anterior. **Desativar link** corta o acesso. Integrante inativo não consegue abrir.
+- O card do integrante mostra quando ele atualizou pela última vez.
+
 ## Quickstart (Docker)
 ```bash
 docker compose up --build -d

@@ -1,6 +1,8 @@
 from __future__ import annotations
 
-from sqlalchemy import Boolean, String, Text
+from datetime import datetime
+
+from sqlalchemy import Boolean, DateTime, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.ministries import DEFAULT_MINISTRY
@@ -18,6 +20,15 @@ class Member(Base, IdMixin, TimestampMixin):
     phone: Mapped[str] = mapped_column(String(30), nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # Link pessoal para o integrante marcar a própria disponibilidade, sem login.
+    # Aleatório (256 bits); gerar de novo invalida o anterior; None = desativado.
+    availability_token: Mapped[str | None] = mapped_column(
+        String(64), nullable=True, unique=True, index=True
+    )
+    # Última vez que o próprio integrante salvou pelo link.
+    availability_self_updated_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
 
     roles: Mapped[list["MemberRole"]] = relationship(back_populates="member", cascade="all, delete-orphan")
     availabilities: Mapped[list["Availability"]] = relationship(

@@ -1,5 +1,6 @@
 import { API_BASE_URL } from "@/lib/api-url";
 import { ensureServerAwake } from "@/lib/server-status";
+import type { PublicAvailability } from "@/types/public";
 import type {
   Availability,
   AvailabilityUpsert,
@@ -94,6 +95,17 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   return (await response.json()) as T;
 }
 
+/** Rotas públicas (link do integrante): sem token, e 401 não manda para o login. */
+async function publicRequest<T>(path: string, options?: RequestInit): Promise<T> {
+  const response = await send(`${API_BASE_URL}${path}`, {
+    ...options,
+    headers: { "Content-Type": "application/json" },
+  });
+  if (!response.ok) throw new Error(await readErrorMessage(response));
+  if (response.status === 204) return undefined as T;
+  return (await response.json()) as T;
+}
+
 export const api = {
   login: async (username: string, password: string) => {
     const response = await send(`${API_BASE_URL}/auth/login`, {
@@ -156,6 +168,20 @@ export const api = {
     request<void>(`/members/${id}/roles`, {
       method: "PUT",
       body: JSON.stringify(roleIds),
+    }),
+
+  createAvailabilityLink: (memberId: number) =>
+    request<{ token: string }>(`/members/${memberId}/availability-link`, { method: "POST" }),
+  revokeAvailabilityLink: (memberId: number) =>
+    request<void>(`/members/${memberId}/availability-link`, { method: "DELETE" }),
+
+  // Link pessoal do integrante (sem login).
+  getPublicAvailability: (token: string) =>
+    publicRequest<PublicAvailability>(`/public/availability/${encodeURIComponent(token)}`),
+  savePublicAvailability: (token: string, items: AvailabilityUpsert[]) =>
+    publicRequest<void>(`/public/availability/${encodeURIComponent(token)}`, {
+      method: "PUT",
+      body: JSON.stringify({ items }),
     }),
 
   listRoles: () => request<Role[]>("/roles"),

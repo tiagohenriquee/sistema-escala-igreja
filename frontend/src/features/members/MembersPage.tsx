@@ -1,6 +1,7 @@
-﻿import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Edit2,
+  Link2,
   Loader2,
   MoreHorizontal,
   Phone,
@@ -38,6 +39,8 @@ import { getMinistry } from "@/lib/auth";
 import { api } from "@/services/api";
 import type { Member, Role } from "@/types";
 
+import { AvailabilityLinkDialog } from "./AvailabilityLinkDialog";
+
 type MemberFormState = {
   name: string;
   phone: string;
@@ -63,6 +66,14 @@ export function MembersPage() {
   const [editingMember, setEditingMember] = useState<Member | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formData, setFormData] = useState<MemberFormState>(EMPTY_FORM);
+  const [linkMemberId, setLinkMemberId] = useState<number | null>(null);
+  const linkMember = members.find((member) => member.id === linkMemberId) ?? null;
+
+  const handleLinkChanged = (memberId: number, token: string | null) => {
+    setMembers((current) =>
+      current.map((member) => (member.id === memberId ? { ...member, availability_token: token } : member))
+    );
+  };
 
   const loadData = () => {
     api.listMembers().then(setMembers).catch(() => setMembers([]));
@@ -311,6 +322,10 @@ export function MembersPage() {
                     <Edit2 className="mr-2 h-4 w-4" />
                     Editar
                   </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => setTimeout(() => setLinkMemberId(member.id), 0)}>
+                    <Link2 className="mr-2 h-4 w-4" />
+                    Link de disponibilidade
+                  </DropdownMenuItem>
                   <DropdownMenuItem onClick={() => toggleActive(member)}>
                     {member.is_active ? (
                       <>
@@ -337,6 +352,17 @@ export function MembersPage() {
                   ) : (
                     <Badge variant="secondary" className="bg-muted text-muted-foreground">
                       Inativo
+                    </Badge>
+                  )}
+                  {member.availability_self_updated_at && (
+                    <Badge
+                      variant="outline"
+                      className="text-xs text-muted-foreground"
+                      title="O integrante atualizou a própria disponibilidade pelo link"
+                    >
+                      <Link2 className="mr-1 h-3 w-3" />
+                      Atualizou em{" "}
+                      {new Date(member.availability_self_updated_at).toLocaleDateString("pt-BR")}
                     </Badge>
                   )}
                 </div>
@@ -389,6 +415,11 @@ export function MembersPage() {
           <p className="mt-4 text-sm text-muted-foreground">Nenhum integrante encontrado</p>
         </div>
       )}
+      <AvailabilityLinkDialog
+        member={linkMember}
+        onClose={() => setLinkMemberId(null)}
+        onChanged={handleLinkChanged}
+      />
     </AppLayout>
   );
 }

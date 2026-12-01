@@ -27,6 +27,8 @@ class MemberOut(MemberBase):
     id: int
     created_at: datetime
     updated_at: datetime
+    availability_token: str | None = None
+    availability_self_updated_at: datetime | None = None
 
 
 class RoleRef(BaseModel):
@@ -38,3 +40,7 @@ class RoleRef(BaseModel):
 
 class MemberWithRolesOut(MemberOut):
     roles: list[RoleRef] = []
+
+
+class AvailabilityLinkOut(BaseModel):
+    token: str

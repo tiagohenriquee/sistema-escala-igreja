@@ -2,7 +2,7 @@ from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.deps import require_auth
-from app.api.routers import auth, availabilities, health, members, roles, schedules, slots, users
+from app.api.routers import auth, availabilities, health, members, public, roles, schedules, slots, users
 from app.core.config import get_settings
 from app.core.logging import configure_logging
 
@@ -33,7 +33,7 @@ async def security_headers(request: Request, call_next):
     response.headers.setdefault("X-Frame-Options", "DENY")
     response.headers.setdefault("Referrer-Policy", "no-referrer")
     # Respostas da API (escalas, integrantes, tokens) não devem ficar em cache.
-    if request.url.path.startswith("/auth") or "authorization" in request.headers:
+    if request.url.path.startswith(("/auth", "/public")) or "authorization" in request.headers:
         response.headers.setdefault("Cache-Control", "no-store")
     return response
 
@@ -41,6 +41,8 @@ async def security_headers(request: Request, call_next):
 # Public routers
 app.include_router(health.router)
 app.include_router(auth.router)
+# Sem login: o acesso é pelo token aleatório do link pessoal do integrante.
+app.include_router(public.router)
 
 # Protected routers — require a valid bearer token
 protected = [Depends(require_auth)]

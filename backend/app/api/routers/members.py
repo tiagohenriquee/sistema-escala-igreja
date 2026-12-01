@@ -1,9 +1,11 @@
+import secrets
+
 from fastapi import APIRouter, Body, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import current_ministry, get_db_session
 from app.models import Member
-from app.schemas.member import MemberCreate, MemberOut, MemberUpdate, MemberWithRolesOut, RoleRef
+from app.schemas.member import AvailabilityLinkOut, MemberCreate, MemberOut, MemberUpdate, MemberWithRolesOut, RoleRef
 from app.services.member_service import MemberService
 
 router = APIRouter(prefix="/members", tags=["members"])
@@ -103,6 +105,37 @@ def replace_member_roles(
         service.replace_roles(member, role_ids)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+    db.commit()
+    return None
+
+
+@router.post("/{member_id}/availability-link", response_model=AvailabilityLinkOut)
+def create_availability_link(
+    member_id: int,
+    db: Session = Depends(get_db_session),
+    ministry: str = Depends(current_ministry),
+):
+    """Gera (ou troca) o link pessoal de disponibilidade. O link anterior deixa de funcionar."""
+    service = MemberService(db, ministry)
+    member = service.get_member(member_id)
+    if not member:
+        raise HTTPException(status_code=404, detail="Integrante não encontrado")
+    member.availability_token = secrets.token_urlsafe(32)
+    db.commit()
+    return AvailabilityLinkOut(token=member.availability_token)
+
+
+@router.delete("/{member_id}/availability-link", status_code=status.HTTP_204_NO_CONTENT)
+def revoke_availability_link(
+    member_id: int,
+    db: Session = Depends(get_db_session),
+    ministry: str = Depends(current_ministry),
+):
+    service = MemberService(db, ministry)
+    member = service.get_member(member_id)
+    if not member:
+        raise HTTPException(status_code=404, detail="Integrante não encontrado")
+    member.availability_token = None
     db.commit()
     return None
 

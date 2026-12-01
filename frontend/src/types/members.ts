@@ -6,5 +6,9 @@ export type Member = {
   notes?: string | null;
   roles?: { id: number; name: string }[];
   created_at?: string;
+  /** Token do link pessoal de disponibilidade (null = sem link). */
+  availability_token?: string | null;
+  /** Última vez que o integrante salvou pelo link. */
+  availability_self_updated_at?: string | null;
   updated_at?: string;
 };
