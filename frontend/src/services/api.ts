@@ -172,6 +172,10 @@ export const api = {
 
   createAvailabilityLink: (memberId: number) =>
     request<{ token: string }>(`/members/${memberId}/availability-link`, { method: "POST" }),
+  createMissingAvailabilityLinks: () =>
+    request<{ member_id: number; token: string }[]>("/members/availability-links", { method: "POST" }),
+  markAvailabilityRequested: (memberId: number) =>
+    request<Member>(`/members/${memberId}/availability-link/requested`, { method: "POST" }),
   revokeAvailabilityLink: (memberId: number) =>
     request<void>(`/members/${memberId}/availability-link`, { method: "DELETE" }),
 

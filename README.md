@@ -38,6 +38,8 @@ Em **Integrantes → ⋯ → Link de disponibilidade**, gere um link pessoal e e
 - **Gerar novo link** invalida o anterior. **Desativar link** corta o acesso. Integrante inativo não consegue abrir.
 - O card do integrante mostra quando ele atualizou pela última vez.
 
+**Pedir para todos de uma vez:** em **Integrantes → Pedir disponibilidade** aparece a lista da equipe com a situação de cada um (Não enviado, Aguardando, Respondeu). **Gerar links que faltam** cria o link de quem ainda não tem, e o botão de cada linha abre o WhatsApp com a mensagem pronta e registra o envio. Quem salvar pelo link depois do envio passa a "Respondeu"; na semana seguinte, é só usar **Pedir de novo**. A tela **Gerar Escala** avisa quem ainda não respondeu.
+
 ## Quickstart (Docker)
 ```bash
 docker compose up --build -d

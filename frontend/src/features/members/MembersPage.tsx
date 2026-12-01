@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
+  Clock,
   Edit2,
   Link2,
   Loader2,
@@ -7,6 +8,7 @@ import {
   Phone,
   Plus,
   Search,
+  Send,
   UserCheck,
   UserX,
 } from "lucide-react";
@@ -36,10 +38,12 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { getMinistry } from "@/lib/auth";
+import { availabilityRequestStatus } from "@/lib/availability-link";
 import { api } from "@/services/api";
 import type { Member, Role } from "@/types";
 
 import { AvailabilityLinkDialog } from "./AvailabilityLinkDialog";
+import { AvailabilityRequestsDialog } from "./AvailabilityRequestsDialog";
 
 type MemberFormState = {
   name: string;
@@ -69,10 +73,10 @@ export function MembersPage() {
   const [linkMemberId, setLinkMemberId] = useState<number | null>(null);
   const linkMember = members.find((member) => member.id === linkMemberId) ?? null;
 
-  const handleLinkChanged = (memberId: number, token: string | null) => {
-    setMembers((current) =>
-      current.map((member) => (member.id === memberId ? { ...member, availability_token: token } : member))
-    );
+  const [isRequestsOpen, setIsRequestsOpen] = useState(false);
+
+  const handleMemberChanged = (patch: Partial<Member> & { id: number }) => {
+    setMembers((current) => current.map((member) => (member.id === patch.id ? { ...member, ...patch } : member)));
   };
 
   const loadData = () => {
@@ -172,6 +176,11 @@ export function MembersPage() {
       title="Integrantes"
       description={`Gerencie os membros da equipe de ${ministryLabel.toLowerCase()}`}
       actions={
+        <div className="flex flex-wrap gap-2">
+        <Button variant="outline" onClick={() => setIsRequestsOpen(true)}>
+          <Send className="mr-2 h-4 w-4" />
+          Pedir disponibilidade
+        </Button>
         <Dialog open={isDialogOpen} onOpenChange={handleDialogChange}>
           <DialogTrigger asChild>
             <Button onClick={openNewDialog}>
@@ -265,6 +274,7 @@ export function MembersPage() {
             </DialogFooter>
           </DialogContent>
         </Dialog>
+        </div>
       }
     >
       <div className="mb-6 flex flex-wrap items-center gap-4">
@@ -354,7 +364,16 @@ export function MembersPage() {
                       Inativo
                     </Badge>
                   )}
-                  {member.availability_self_updated_at && (
+                  {member.is_active && availabilityRequestStatus(member) === "waiting" ? (
+                    <Badge
+                      variant="secondary"
+                      className="border-warning/20 bg-warning/10 text-xs text-warning"
+                      title="O link foi enviado e o integrante ainda não salvou a disponibilidade"
+                    >
+                      <Clock className="mr-1 h-3 w-3" />
+                      Aguardando resposta
+                    </Badge>
+                  ) : member.availability_self_updated_at && (
                     <Badge
                       variant="outline"
                       className="text-xs text-muted-foreground"
@@ -418,7 +437,13 @@ export function MembersPage() {
       <AvailabilityLinkDialog
         member={linkMember}
         onClose={() => setLinkMemberId(null)}
-        onChanged={handleLinkChanged}
+        onChanged={handleMemberChanged}
+      />
+      <AvailabilityRequestsDialog
+        open={isRequestsOpen}
+        members={members}
+        onClose={() => setIsRequestsOpen(false)}
+        onMemberChanged={handleMemberChanged}
       />
     </AppLayout>
   );

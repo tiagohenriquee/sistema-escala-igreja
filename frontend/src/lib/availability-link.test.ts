@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { availabilityMessage, availabilityUrl, whatsappNumber, whatsappShareUrl } from "./availability-link";
+import {
+  availabilityMessage,
+  availabilityRequestStatus,
+  availabilityUrl,
+  whatsappNumber,
+  whatsappShareUrl,
+} from "./availability-link";
 
 describe("link de disponibilidade", () => {
   it("monta a URL no mesmo site", () => {
@@ -24,5 +30,43 @@ describe("link de disponibilidade", () => {
     const text = availabilityMessage("  Ana Maria Souza ", "https://x/d/t");
     expect(text).toMatch(/^Olá, Ana!/);
     expect(text).toContain("https://x/d/t");
+  });
+});
+
+describe("availabilityRequestStatus", () => {
+  const base = { availability_token: "tok", availability_requested_at: null, availability_self_updated_at: null };
+
+  it("sem link", () => {
+    expect(availabilityRequestStatus({ ...base, availability_token: null })).toBe("no_link");
+  });
+
+  it("com link e sem envio", () => {
+    expect(availabilityRequestStatus(base)).toBe("not_sent");
+  });
+
+  it("enviado e sem resposta depois", () => {
+    expect(
+      availabilityRequestStatus({
+        ...base,
+        availability_requested_at: "2026-12-01T10:00:00Z",
+        availability_self_updated_at: "2026-11-20T10:00:00Z",
+      })
+    ).toBe("waiting");
+  });
+
+  it("respondeu depois do envio", () => {
+    expect(
+      availabilityRequestStatus({
+        ...base,
+        availability_requested_at: "2026-12-01T10:00:00Z",
+        availability_self_updated_at: "2026-12-01T12:00:00Z",
+      })
+    ).toBe("answered");
+  });
+
+  it("salvou sem envio registrado conta como respondeu", () => {
+    expect(availabilityRequestStatus({ ...base, availability_self_updated_at: "2026-12-01T12:00:00Z" })).toBe(
+      "answered"
+    );
   });
 });

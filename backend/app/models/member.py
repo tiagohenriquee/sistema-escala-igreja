@@ -29,6 +29,11 @@ class Member(Base, IdMixin, TimestampMixin):
     availability_self_updated_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    # Última vez que o responsável enviou/copiou o link pedindo a disponibilidade.
+    # Se for depois de availability_self_updated_at, o integrante ainda não respondeu.
+    availability_requested_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
 
     roles: Mapped[list["MemberRole"]] = relationship(back_populates="member", cascade="all, delete-orphan")
     availabilities: Mapped[list["Availability"]] = relationship(

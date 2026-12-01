@@ -18,8 +18,8 @@ import type { Member } from "@/types";
 type Props = {
   member: Member | null;
   onClose: () => void;
-  /** Avisa a página para atualizar o integrante (token novo ou removido). */
-  onChanged: (memberId: number, token: string | null) => void;
+  /** Avisa a página para atualizar o integrante (token novo/removido ou envio registrado). */
+  onChanged: (patch: Partial<Member> & { id: number }) => void;
 };
 
 function formatDate(value: string | null | undefined) {
@@ -49,7 +49,7 @@ export function AvailabilityLinkDialog({ member, onClose, onChanged }: Props) {
     setError(null);
     try {
       const { token: newToken } = await api.createAvailabilityLink(member.id);
-      onChanged(member.id, newToken);
+      onChanged({ id: member.id, availability_token: newToken, availability_requested_at: null });
       setConfirmRegenerate(false);
       setCopied(false);
     } catch (err) {
@@ -65,11 +65,21 @@ export function AvailabilityLinkDialog({ member, onClose, onChanged }: Props) {
     setError(null);
     try {
       await api.revokeAvailabilityLink(member.id);
-      onChanged(member.id, null);
+      onChanged({ id: member.id, availability_token: null, availability_requested_at: null });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Não foi possível desativar o link");
     } finally {
       setBusy(null);
+    }
+  }
+
+  /** Registra que o link foi enviado: o integrante passa a contar como "aguardando resposta". */
+  async function markSent() {
+    if (!member) return;
+    try {
+      onChanged(await api.markAvailabilityRequested(member.id));
+    } catch {
+      // Não atrapalha o envio; só deixa de aparecer como "aguardando".
     }
   }
 
@@ -78,6 +88,7 @@ export function AvailabilityLinkDialog({ member, onClose, onChanged }: Props) {
       await navigator.clipboard.writeText(url);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2000);
+      void markSent();
     } catch {
       setError("Não consegui copiar. Selecione o link e copie manualmente.");
     }
@@ -109,6 +120,7 @@ export function AvailabilityLinkDialog({ member, onClose, onChanged }: Props) {
                 href={whatsappShareUrl(member?.phone, availabilityMessage(member?.name ?? "", url))}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => void markSent()}
               >
                 <MessageCircle className="h-4 w-4" />
                 Enviar pelo WhatsApp

@@ -29,6 +29,7 @@ class MemberOut(MemberBase):
     updated_at: datetime
     availability_token: str | None = None
     availability_self_updated_at: datetime | None = None
+    availability_requested_at: datetime | None = None
 
 
 class RoleRef(BaseModel):
@@ -43,4 +44,9 @@ class MemberWithRolesOut(MemberOut):
 
 
 class AvailabilityLinkOut(BaseModel):
+    token: str
+
+
+class BulkAvailabilityLinkOut(BaseModel):
+    member_id: int
     token: str

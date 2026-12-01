@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
+  AlertTriangle,
   ArrowRight,
   Calendar,
   CalendarPlus,
@@ -16,6 +17,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { availabilityRequestStatus } from "@/lib/availability-link";
 import { api } from "@/services/api";
 import type { Member, Role, Schedule, Slot } from "@/types";
 
@@ -44,6 +46,10 @@ export function GenerateSchedulePage() {
 
   const activeMembers = useMemo(() => members.filter((member) => member.is_active), [members]);
   const activeSlots = useMemo(() => slots.filter((slot) => slot.is_active), [slots]);
+  const waitingMembers = useMemo(
+    () => activeMembers.filter((member) => availabilityRequestStatus(member) === "waiting"),
+    [activeMembers]
+  );
 
   const handleGenerate = async () => {
     if (!weekStartDate) return;
@@ -149,6 +155,29 @@ export function GenerateSchedulePage() {
               {activeSlots.length} dias de escala
             </div>
           </div>
+
+          {waitingMembers.length > 0 && (
+            <div
+              role="status"
+              className="mt-4 flex gap-3 rounded-lg border border-warning/30 bg-warning/10 px-4 py-3 text-sm"
+            >
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" />
+              <div className="text-foreground">
+                <p className="font-medium">
+                  {waitingMembers.length === 1
+                    ? "1 integrante ainda não respondeu o pedido de disponibilidade"
+                    : `${waitingMembers.length} integrantes ainda não responderam o pedido de disponibilidade`}
+                </p>
+                <p className="mt-1 text-muted-foreground">
+                  {waitingMembers.map((member) => member.name).join(", ")}. A escala vai usar a disponibilidade
+                  que estava salva antes.{" "}
+                  <Link to="/integrantes" className="font-medium text-primary underline-offset-4 hover:underline">
+                    Ver em Integrantes
+                  </Link>
+                </p>
+              </div>
+            </div>
+          )}
         </CardContent>
       </Card>
 

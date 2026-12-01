@@ -1,3 +1,24 @@
+import type { Member } from "@/types";
+
+/**
+ * Situação do integrante na rodada de disponibilidade:
+ * - no_link: ainda não tem link;
+ * - not_sent: tem link, mas ninguém registrou o envio;
+ * - waiting: o link foi enviado e ele não salvou nada depois disso;
+ * - answered: salvou pelo link depois do último envio.
+ */
+export type AvailabilityRequestStatus = "no_link" | "not_sent" | "waiting" | "answered";
+
+export function availabilityRequestStatus(
+  member: Pick<Member, "availability_token" | "availability_requested_at" | "availability_self_updated_at">
+): AvailabilityRequestStatus {
+  if (!member.availability_token) return "no_link";
+  const requested = member.availability_requested_at ? Date.parse(member.availability_requested_at) : null;
+  const answered = member.availability_self_updated_at ? Date.parse(member.availability_self_updated_at) : null;
+  if (requested === null) return answered === null ? "not_sent" : "answered";
+  return answered !== null && answered >= requested ? "answered" : "waiting";
+}
+
 /** Endereço do link pessoal de disponibilidade (mesmo site em que o painel está aberto). */
 export function availabilityUrl(token: string, origin: string = window.location.origin): string {
   return `${origin}/d/${token}`;
