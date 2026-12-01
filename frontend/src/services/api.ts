@@ -1,3 +1,5 @@
+import { API_BASE_URL } from "@/lib/api-url";
+import { ensureServerAwake } from "@/lib/server-status";
 import type {
   Availability,
   AvailabilityUpsert,
@@ -29,7 +31,6 @@ function storeSession(data: TokenResponse): void {
   setUserName(data.name);
 }
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000";
 
 /** Erros do FastAPI vêm como {"detail": "..."} — mostra a mensagem, não o JSON cru. */
 async function readErrorMessage(response: Response): Promise<string> {
@@ -46,14 +47,22 @@ async function readErrorMessage(response: Response): Promise<string> {
 
 /** fetch com mensagem amigável quando o servidor não responde (ex.: API acordando). */
 async function send(url: string, init: RequestInit): Promise<Response> {
+  // Se a resposta demorar, pode ser a API acordando: a tela de carregamento verifica
+  // e só aparece de fato se o servidor não responder rápido.
+  const slowTimer = window.setTimeout(() => void ensureServerAwake(), SLOW_REQUEST_MS);
   try {
     return await fetch(url, init);
   } catch {
+    void ensureServerAwake();
     throw new Error(
       "Não foi possível conectar ao servidor. Verifique sua internet e tente novamente em instantes."
     );
+  } finally {
+    window.clearTimeout(slowTimer);
   }
 }
+
+const SLOW_REQUEST_MS = 4000;
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const token = getToken();
@@ -108,15 +117,6 @@ export const api = {
   },
 
   /** Acorda a API (no Render free ela dorme quando ninguém usa). Nunca lança erro. */
-  warmUp: async (): Promise<boolean> => {
-    try {
-      const response = await fetch(`${API_BASE_URL}/health`, { cache: "no-store" });
-      return response.ok;
-    } catch {
-      return false;
-    }
-  },
-
   changePassword: async (currentPassword: string, newPassword: string) => {
     const data = await request<TokenResponse>("/auth/change-password", {
       method: "POST",

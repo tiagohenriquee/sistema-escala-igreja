@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import {
   CalendarCheck,
@@ -41,22 +41,7 @@ function LoginForm({ navigate }: { navigate: ReturnType<typeof useNavigate> }) {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  // No plano gratuito a API "dorme"; o primeiro acesso pode levar até ~1 min.
-  const [slow, setSlow] = useState(false);
-
-  // Começa a acordar a API assim que a tela abre, enquanto a pessoa digita.
-  useEffect(() => {
-    void api.warmUp();
-  }, []);
-
-  useEffect(() => {
-    if (!loading) {
-      setSlow(false);
-      return;
-    }
-    const timer = window.setTimeout(() => setSlow(true), 3000);
-    return () => window.clearTimeout(timer);
-  }, [loading]);
+  // Se a API estiver acordando, a tela de carregamento (ServerWakeScreen) cobre o login.
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -210,22 +195,12 @@ function LoginForm({ navigate }: { navigate: ReturnType<typeof useNavigate> }) {
                 {loading ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    {slow ? "Conectando ao servidor..." : "Entrando..."}
+                    Entrando...
                   </>
                 ) : (
                   "Entrar"
                 )}
               </Button>
-
-              {slow && (
-                <p
-                  role="status"
-                  className="text-center text-xs text-muted-foreground duration-300 animate-in fade-in"
-                >
-                  O servidor estava em repouso e está iniciando. Isso pode levar até 1 minuto
-                  no primeiro acesso — não precisa clicar de novo.
-                </p>
-              )}
             </form>
 
             <p className="mt-6 text-center text-xs text-muted-foreground">
