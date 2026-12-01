@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState, type TouchEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard,
@@ -11,7 +11,6 @@ import {
   History,
   MessageCircle,
   Menu,
-  X,
   LogOut,
   UserCog,
 } from "lucide-react";
@@ -37,6 +36,47 @@ export function Sidebar() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(false);
+  // Arrasto do menu no celular: quanto o dedo já puxou para a esquerda (px, <= 0).
+  const [dragX, setDragX] = useState(0);
+  const dragStart = useRef<{ x: number; y: number; horizontal: boolean | null } | null>(null);
+
+  // Menu aberto no celular: trava a rolagem da página por trás e fecha com Esc.
+  useEffect(() => {
+    if (!isOpen) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (event: KeyboardEvent) => event.key === "Escape" && setIsOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = previous;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [isOpen]);
+
+  function handleTouchStart(event: TouchEvent) {
+    if (!isOpen) return;
+    const touch = event.touches[0];
+    dragStart.current = { x: touch.clientX, y: touch.clientY, horizontal: null };
+  }
+
+  function handleTouchMove(event: TouchEvent) {
+    const start = dragStart.current;
+    if (!start) return;
+    const touch = event.touches[0];
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+    // Decide no começo se o gesto é de arrastar o menu ou de rolar a lista.
+    if (start.horizontal === null && Math.abs(dx) + Math.abs(dy) > 8) {
+      start.horizontal = Math.abs(dx) > Math.abs(dy);
+    }
+    if (start.horizontal) setDragX(Math.min(0, dx));
+  }
+
+  function handleTouchEnd() {
+    if (dragStart.current?.horizontal && dragX < -60) setIsOpen(false);
+    dragStart.current = null;
+    setDragX(0);
+  }
   const { ministryLabel } = getMinistry();
   const userName = getUserName();
 
@@ -47,14 +87,17 @@ export function Sidebar() {
 
   return (
     <>
-      <Button
-        variant="ghost"
-        size="icon"
-        className="fixed top-4 left-4 z-50 lg:hidden"
-        onClick={() => setIsOpen(!isOpen)}
-      >
-        {isOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-      </Button>
+      {!isOpen && (
+        <Button
+          variant="ghost"
+          size="icon"
+          className="fixed top-4 left-4 z-50 lg:hidden"
+          onClick={() => setIsOpen(true)}
+          aria-label="Abrir menu"
+        >
+          <Menu className="h-5 w-5" />
+        </Button>
+      )}
 
       {isOpen && (
         <div
@@ -65,10 +108,29 @@ export function Sidebar() {
 
       <aside
         className={cn(
-          "fixed left-0 top-0 z-40 h-screen w-64 border-r border-sidebar-border bg-sidebar transition-transform duration-300 lg:translate-x-0",
+          "fixed left-0 top-0 z-40 h-dvh w-64 border-r border-sidebar-border bg-sidebar lg:translate-x-0",
+          dragX === 0 && "transition-transform duration-300",
           isOpen ? "translate-x-0" : "-translate-x-full"
         )}
+        style={dragX ? { transform: `translateX(${dragX}px)` } : undefined}
+        onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
+        onTouchEnd={handleTouchEnd}
+        onTouchCancel={handleTouchEnd}
       >
+        {/* Puxador (só no celular): arraste para a esquerda ou toque para fechar. */}
+        <button
+          type="button"
+          onClick={() => setIsOpen(false)}
+          aria-label="Fechar menu"
+          className={cn(
+            "absolute -right-6 top-1/2 flex h-24 w-6 -translate-y-1/2 items-center justify-center rounded-r-xl border border-l-0 border-sidebar-border bg-sidebar lg:hidden",
+            !isOpen && "hidden"
+          )}
+        >
+          <span className="h-10 w-1 rounded-full bg-muted-foreground/50" />
+        </button>
+
         <div className="flex h-full flex-col">
           <div className="flex h-16 items-center gap-3 border-b border-sidebar-border px-6">
             <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary">

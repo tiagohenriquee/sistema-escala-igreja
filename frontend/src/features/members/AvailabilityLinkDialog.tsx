@@ -108,7 +108,7 @@ export function AvailabilityLinkDialog({ member, onClose, onChanged }: Props) {
         {token ? (
           <div className="space-y-4">
             <div className="flex gap-2">
-              <Input readOnly value={url} onFocus={(e) => e.currentTarget.select()} className="font-mono text-xs" />
+              <Input readOnly value={url} onFocus={(e) => e.currentTarget.select()} className="font-mono text-base md:text-xs" />
               <Button type="button" variant="outline" onClick={copy} className="shrink-0">
                 {copied ? <Check className="h-4 w-4 text-success" /> : <Copy className="h-4 w-4" />}
                 {copied ? "Copiado" : "Copiar"}
