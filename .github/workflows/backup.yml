@@ -1,0 +1,68 @@
+name: Backup do banco
+
+# Backup semanal do Postgres de produção (Neon). O arquivo é CRIPTOGRAFADO antes
+# de ser guardado, porque artefatos de um repositório público podem ser baixados
+# por qualquer pessoa logada no GitHub — sem a senha, o arquivo não serve para nada.
+#
+# Configure em Settings → Secrets and variables → Actions → Secrets:
+#   BACKUP_DATABASE_URL  endereço do banco (o mesmo DATABASE_URL do Render)
+#   BACKUP_PASSPHRASE    senha longa para criptografar (guarde num lugar seguro!)
+# Sem os dois, o workflow só avisa e não faz nada.
+#
+# Restaurar: veja "Backup do banco" no DEPLOY.md.
+
+on:
+  schedule:
+    - cron: "0 9 * * 1" # segunda-feira, 06:00 em Brasília
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Conferir configuração
+        id: check
+        env:
+          DB_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$DB_URL" ] || [ -z "$PASSPHRASE" ]; then
+            echo "::warning::Backup não configurado: defina os secrets BACKUP_DATABASE_URL e BACKUP_PASSPHRASE."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Gerar e criptografar o backup
+        if: steps.check.outputs.ready == 'true'
+        env:
+          DB_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+          PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          # O app usa "postgresql+psycopg://"; o pg_dump quer "postgresql://".
+          export PGURL="$(printf '%s' "$DB_URL" | sed -E 's#^postgres(ql)?\+[a-z0-9]+://#postgresql://#')"
+          stamp="$(date -u +%Y-%m-%d)"
+          echo "STAMP=$stamp" >> "$GITHUB_ENV"
+          # pg_dump 18 consegue ler servidores de versões anteriores.
+          docker run --rm -e PGURL postgres:18-alpine \
+            sh -c 'pg_dump --format=custom --no-owner --no-privileges "$PGURL"' > backup.dump
+          test -s backup.dump
+          printf '%s' "$PASSPHRASE" > .pass
+          gpg --batch --yes --pinentry-mode loopback --passphrase-file .pass \
+            --symmetric --cipher-algo AES256 -o "escala-$stamp.dump.gpg" backup.dump
+          rm -f .pass backup.dump
+          ls -lh "escala-$stamp.dump.gpg"
+
+      - name: Guardar por 90 dias
+        if: steps.check.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: backup-escala-${{ env.STAMP }}
+          path: escala-*.dump.gpg
+          retention-days: 90
+          if-no-files-found: error

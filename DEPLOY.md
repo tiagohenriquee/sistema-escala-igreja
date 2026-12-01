@@ -153,12 +153,45 @@ Pronto — está no ar e de graça! 🥳
 
 Sempre que você mudar o código e der `git push`, **Render e Vercel publicam automaticamente** a nova versão. Não precisa repetir nada deste guia.
 
+## ⏰ API sempre acordada (opcional, já vem ligado)
+
+O workflow `.github/workflows/keep-alive.yml` chama a API a cada 10 minutos das 07h às 23h (horário de Brasília). Assim ela não "dorme" no horário de uso e ninguém espera o carregamento. De madrugada ela dorme normalmente: são cerca de 500 h por mês, dentro das 750 h grátis do Render.
+
+- O endereço padrão é `https://escala-backend-0ql1.onrender.com`. Se mudar, crie a variável **API_URL** em GitHub → Settings → Secrets and variables → Actions → **Variables**.
+- O GitHub pode atrasar alguns minutos os agendamentos. Ele também **pausa agendamentos de repositórios sem nenhum commit por 60 dias**: se isso acontecer, reative em **Actions → Manter a API acordada → Enable workflow**.
+
+## 💾 Backup do banco
+
+O workflow `.github/workflows/backup.yml` faz um backup **toda segunda às 06h** e guarda por 90 dias, em **Actions → Backup do banco → (execução) → Artifacts**. Antes de ser guardado, o arquivo é **criptografado**, porque artefatos de repositório público podem ser baixados por qualquer pessoa logada no GitHub.
+
+**Ativar (uma vez):** em GitHub → Settings → Secrets and variables → Actions → **Secrets**, crie:
+
+| Secret | Valor |
+|---|---|
+| `BACKUP_DATABASE_URL` | O mesmo `DATABASE_URL` do Render (pode ser com `postgresql+psycopg://`) |
+| `BACKUP_PASSPHRASE` | Uma senha longa só para os backups. **Guarde num lugar seguro**: sem ela o backup não abre |
+
+Depois rode uma vez à mão (**Actions → Backup do banco → Run workflow**) para conferir.
+
+**Restaurar** (precisa de Docker e do `gpg`, que vem com o Git for Windows):
+
+```bash
+# 1. Baixe o .zip do artifact, extraia, e descriptografe (pede a BACKUP_PASSPHRASE):
+gpg -d -o escala.dump escala-AAAA-MM-DD.dump.gpg
+
+# 2. Restaure num banco VAZIO (crie um novo no Neon, ou um branch):
+docker run --rm -v "$PWD:/b" postgres:18-alpine   pg_restore --no-owner --no-privileges -d "postgresql://USUARIO:SENHA@HOST/BANCO?sslmode=require" /b/escala.dump
+```
+
+Se o banco de destino for Postgres 16 ou anterior, pode aparecer `unrecognized configuration parameter "transaction_timeout"`. Pode ignorar, o restante é restaurado normalmente. Depois, aponte o `DATABASE_URL` do Render para o banco restaurado.
+
 ## ❓ Problemas comuns
 
 | Sintoma | Causa provável | Solução |
 |---|---|---|
 | Login dá erro de "rede"/CORS | `CORS_ORIGINS` errado | Confira o formato `["https://...vercel.app"]`, sem barra final, com a URL exata |
-| Primeira chamada muito lenta | Backend dormindo (plano free) | Normal; espere ~30–50s |
+| Primeira chamada muito lenta | Backend dormindo (plano free) | O site mostra a tela "Preparando o sistema" e entra sozinho. Se acontecer no horário de uso, confira se o workflow **Manter a API acordada** está ativo |
+| Integrante diz que o link "não abre" | Link trocado/desativado, ou integrante inativo | Em **Integrantes → ⋯ → Link de disponibilidade**, gere um novo e reenvie |
 | `/health` não responde | Backend não subiu | Veja os **Logs** no Render; cheque se a `DATABASE_URL` tem `postgresql+psycopg://` |
 | Página em branco / 404 ao recarregar | Falta o `vercel.json` | Ele já está no projeto; confirme que o **Root Directory** na Vercel é `frontend` |
 | Não loga, senha "errada" | No **primeiro** deploy: `ADMIN_PASSWORD` / `LOUVOR_PASSWORD` diferente. Depois: a senha foi trocada no painel | As variáveis só criam o primeiro usuário. Depois disso, peça a outro responsável para redefinir sua senha em **Usuários** |

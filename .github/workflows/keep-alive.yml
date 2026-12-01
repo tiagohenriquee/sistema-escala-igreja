@@ -1,0 +1,39 @@
+name: Manter a API acordada
+
+# No plano gratuito do Render a API "dorme" após ~15 min sem acesso e leva até
+# 1 minuto para voltar. Este agendamento chama /health a cada 10 min no horário
+# em que o painel costuma ser usado (07h–23h de Brasília), então quem entra não
+# espera. De madrugada ela dorme normalmente (economiza as horas grátis: ~500 h
+# de 750 h/mês). Chama só /health — o banco (Neon) não é acordado à toa.
+#
+# Para mudar o endereço sem editar este arquivo: Settings → Secrets and variables
+# → Actions → Variables → API_URL.
+
+on:
+  schedule:
+    - cron: "*/10 10-23 * * *" # 07:00–20:59 em Brasília (UTC-3)
+    - cron: "*/10 0-1 * * *" # 21:00–22:59 em Brasília
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: keep-alive
+  cancel-in-progress: false
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    env:
+      API_URL: ${{ vars.API_URL || 'https://escala-backend-0ql1.onrender.com' }}
+    steps:
+      - name: Chamar /health
+        run: |
+          code=$(curl -s -o /dev/null -w "%{http_code}" --retry 3 --retry-delay 10 --retry-all-errors \
+            --max-time 90 "$API_URL/health" || true)
+          echo "HTTP $code"
+          # Não falha o job (evita e-mails de erro): só registra no log.
+          if [ "$code" != "200" ]; then
+            echo "::warning::A API respondeu $code em $API_URL/health"
+          fi
